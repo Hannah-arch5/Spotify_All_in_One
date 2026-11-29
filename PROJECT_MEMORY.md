@@ -3,7 +3,14 @@
 > Global memory: before starting or continuing this project, read `/Users/hannah/Documents/Codex/GLOBAL_MEMORY.md` first.
 
 
-Updated: 2026-11-28 CST
+Updated: 2026-11-29 CST
+
+## 2026-11-29 CST - 261125/261127 Chinese Backfill Completed Where Originals Exist
+
+- Hannah explicitly authorized sending 261125's remaining seven original transcripts and 261127's thirteen originals to the Google Translate-style service. The resumed 261125 batch completed 7/7 with no blocked results (`data/background_jobs/20261126-215055-288680-zh-translation-resume-status.json`); the already completed four were not resent. The 261127 batch completed 13/13 with no blocked results (`data/background_jobs/20261128-022322-417178-zh-translation-status.json`). Chinese-source originals were copied into the Chinese archive rather than translated.
+- Current language audit: 261125 original 11/12, Chinese 11/12; its sole gap remains episode 2, Zhang Xiaojun 158 (`6b05746801b0ab432eddab62`). Spotify's show page was rechecked and still displayed 157 as the latest episode. Xiaoyuzhou/Apple show an episode page and outline, while public Podwise shows only the first two transcript fragments; none is a complete original transcript. Do not substitute the outline, fragments, or a different Spotify episode. The Drive subtitle backup helper correctly refused a 261125 partial backup with `Missing original transcript: 2`.
+- 261127 language audit passed original 13/13 and Chinese 13/13. Formal archive integrity passed with no missing identities, duplicates, or incomplete files. Google Drive subtitle backup receipt `data/service_logs/20261129-214753-819923-transcript-drive-backup/receipt.json` has `verified_available_archive_backup`: 12 English/original files and 13 complete Chinese files, remote sizes and MD5 verified; the Chinese-source E261 is only in the Chinese folder. The 261127 Gemini input package was prepared by dry run at `data/gemini_inputs/20261128-022322-417178`, but no Gemini call was made.
+- The multi-report transcript-first gate remains active. Do not begin either report until the missing 261125 original and its complete Chinese archive are resolved, or Hannah explicitly waives that gate. No 261125/261127 report, report upload, or mark-seen has occurred.
 
 ## 2026-11-28 CST - 261123 Delivered; 261125/261127 Transcript Preparation
 
