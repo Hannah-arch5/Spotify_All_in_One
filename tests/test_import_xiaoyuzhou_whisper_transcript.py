@@ -20,6 +20,19 @@ class XiaoyuzhouWhisperImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "below 95%"):
             normalize_segments(payload, 1000)
 
+    def test_explicit_tail_trim_preserves_duration_gate(self):
+        payload = {"segments": [
+            {"start": index * 49, "end": (index + 1) * 49, "text": "完整内容" * 10}
+            for index in range(20)
+        ] + [{"start": 995, "end": 1000, "text": "重复幻听"}]}
+        segments = normalize_segments(payload, 1000, 980)
+        self.assertEqual(len(segments), 20)
+        self.assertEqual(segments[-1]["end"], 980)
+        with self.assertRaisesRegex(ValueError, "cannot split"):
+            normalize_segments(payload, 1000, 975)
+        with self.assertRaisesRegex(ValueError, "within the episode duration"):
+            normalize_segments(payload, 1000, 1001)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlparse
+import urllib.request
+
+from import_official_vtt_transcript import ROOT, clean_filename, format_timestamp
+
+
+class LexTranscriptParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.segments: list[dict[str, object]] = []
+        self.in_segment = False
+        self.depth = 0
+        self.field: str | None = None
+        self.values: dict[str, str] = {}
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        classes = set(dict(attrs).get("class", "").split())
+        if tag == "div" and "ts-segment" in classes:
+            self.in_segment = True
+            self.depth = 1
+            self.values = {"name": "", "timestamp": "", "text": ""}
+            return
+        if not self.in_segment:
+            return
+        if tag == "div":
+            self.depth += 1
+        if tag == "span":
+            for name in ("name", "timestamp", "text"):
+                if f"ts-{name}" in classes:
+                    self.field = name
+                    break
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self.in_segment:
+            return
+        if tag == "span":
+            self.field = None
+        if tag == "div":
+            self.depth -= 1
+            if self.depth == 0:
+                self._finish_segment()
+                self.in_segment = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_segment and self.field:
+            self.values[self.field] += data
+
+    def _finish_segment(self) -> None:
+        text = re.sub(r"\s+", " ", self.values["text"]).strip()
+        speaker = re.sub(r"\s+", " ", self.values["name"]).strip()
+        timestamp = self.values["timestamp"].strip().strip("()")
+        match = re.fullmatch(r"(?:(\d+):)?(\d{1,2}):(\d{2})", timestamp)
+        if not text or not speaker or not match:
+            return
+        hours, minutes, seconds = match.groups()
+        start = int(hours or 0) * 3600 + int(minutes) * 60 + int(seconds)
+        self.segments.append(
+            {"start": start, "end": None, "timestamp": format_timestamp(start), "speaker": speaker, "text": text}
+        )
+
+
+def parse_transcript(content: str) -> list[dict[str, object]]:
+    parser = LexTranscriptParser()
+    parser.feed(content)
+    return parser.segments
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Import a verified Lex Fridman official HTML transcript.")
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--index", type=int, required=True)
+    parser.add_argument("--url", required=True)
+    parser.add_argument("--out-dir", type=Path, default=ROOT / "data/transcripts/spotify_en")
+    args = parser.parse_args()
+
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    episodes = manifest.get("new_episodes") or []
+    if not 1 <= args.index <= len(episodes):
+        raise SystemExit("Episode index is outside the manifest.")
+    episode = episodes[args.index - 1]
+    episode_number = re.search(r"#(\d+)\b", str(episode.get("episode_title") or ""))
+    if not episode_number or "Lex Fridman" not in str(episode.get("podcast_title") or ""):
+        raise SystemExit("Selected manifest row is not a numbered Lex Fridman episode.")
+    parsed_url = urlparse(args.url)
+    if parsed_url.scheme != "https" or parsed_url.hostname != "lexfridman.com" or not parsed_url.path.endswith("-transcript/"):
+        raise SystemExit("Expected a lexfridman.com official transcript URL.")
+    request = urllib.request.Request(args.url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        content = response.read().decode("utf-8")
+    if not re.search(rf"Podcast\s*#{episode_number.group(1)}\b", content):
+        raise SystemExit("Official transcript episode number does not match the manifest.")
+    segments = parse_transcript(content)
+    if len(segments) < 20 or any(segments[i]["start"] > segments[i + 1]["start"] for i in range(len(segments) - 1)):
+        raise SystemExit("Transcript is too short or its timestamps are out of order.")
+
+    published_date = str(episode.get("published_at") or "")[:10]
+    source_id = f"lexfridman:{episode_number.group(1)}"
+    payload = {
+        "source": "lexfridman_official_html",
+        "sourceEpisodeId": source_id,
+        "episodeUrl": episode.get("episode_url"),
+        "transcriptUrl": args.url,
+        "podcastName": episode.get("podcast_title"),
+        "episodeTitle": episode.get("episode_title"),
+        "publishedDate": published_date,
+        "duration": episode.get("duration"),
+        "transcriptLanguage": "en",
+        "isAutoGenerated": False,
+        "segments": segments,
+        "debugLogs": ["Imported from the verified Lex Fridman official episode transcript."],
+    }
+    filename = (
+        f"{published_date} - {clean_filename(episode.get('podcast_title'))} - "
+        f"{clean_filename(episode.get('episode_title'))} - lex-{episode_number.group(1)}.json"
+    )
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    target = args.out_dir / filename
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"path={target}")
+    print(f"segments={len(segments)}")
+
+
+if __name__ == "__main__":
+    main()
