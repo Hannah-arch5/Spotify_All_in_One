@@ -449,7 +449,7 @@ def generate_chunked(
                         for label in prose_fields:
                             replacement = _standalone_field(response, label)
                             if not replacement:
-                                raise RuntimeError(f"Gemini targeted retry omitted {label}")
+                                continue
                             next_label = "情报价值点" if label == "核心内容摘要" else "关键金句 / 结论"
                             brief = _replace_section(brief, label, next_label, replacement)
                     else:

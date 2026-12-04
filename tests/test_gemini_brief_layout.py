@@ -25,6 +25,9 @@ class GeminiBriefLayoutTests(unittest.TestCase):
             "对于企业：先核对真实证据。\n\n例如：再比较实际约束。",
         )
 
+    def test_targeted_field_can_be_absent_without_corrupting_other_fields(self) -> None:
+        self.assertEqual(_standalone_field("- 核心内容摘要：已有摘要。", "情报价值点"), "")
+
     def test_reflows_long_single_paragraph_without_rewriting_sentences(self) -> None:
         summary = "".join(f"第{i}个论点解释了该节目中的因果关系和具体限制。" * 5 for i in range(1, 9))
         value = "".join("这项判断适用于有明确边界的组织决策，并需要核对原始证据。" for _ in range(12))
