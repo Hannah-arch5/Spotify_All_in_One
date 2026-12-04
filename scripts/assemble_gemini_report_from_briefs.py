@@ -60,6 +60,17 @@ def _compact_brief(brief: str) -> str:
 def _normalize_brief(brief: str, episode: dict) -> str:
     """Restore locked metadata and remove transcript speaker labels before assembly."""
     title_line = f"- 原始标题：{str(episode.get('episode_title') or '').strip()}"
+    publisher_line = f"- 来源与发布者：Spotify | {str(episode.get('podcast_title') or '').strip()}"
+    brief = re.sub(
+        r"(?m)^-[ \t]*来源与[ \t]*\n[ \t]*\n[ \t]*发布者[：:][^\n]*$",
+        publisher_line,
+        brief,
+    )
+    brief = re.sub(
+        r"(?m)^-[ \t]*来源与发布者[：:][^\n]*如 transcript 中无法确认[^\n]*$",
+        publisher_line,
+        brief,
+    )
     if re.search(r"^- 原始标题[：:].*$", brief, re.MULTILINE):
         brief = re.sub(r"^- 原始标题[：:].*$", title_line, brief, count=1, flags=re.MULTILINE)
     else:
@@ -77,15 +88,74 @@ def _normalize_brief(brief: str, episode: dict) -> str:
         flags=re.MULTILINE | re.IGNORECASE,
     )
     brief = re.sub(r"([（(])\s*\n\s*\n\s*([A-Za-z])", r"\1\2", brief)
-    quote_split = re.split(r"(^- 证据锚点[：:].*$)", brief, maxsplit=1, flags=re.MULTILINE)
-    if len(quote_split) == 3:
-        quote_split[0] = re.sub(
-            r"^(\s*-\s+)\*([^*\n]+)\*\s*$",
-            r"\1\2",
-            quote_split[0],
-            flags=re.MULTILINE,
-        )
-        brief = "".join(quote_split)
+    brief = re.sub(r"([^\n])-\s*证据锚点[：:]", r"\1\n- 证据锚点：", brief)
+    transcript_segments = ((episode.get("transcript") or {}).get("segments") or [])
+    if transcript_segments and all(not row.get("timestamp") or row.get("timestamp") == "unknown" for row in transcript_segments):
+        brief = re.sub(r"(?m)^(\s*-\s*)\[\d+(?::\d+){1,2}\]\s*", r"\1", brief)
+    if "\n- 证据锚点：" in brief:
+        quote_part, evidence_part = brief.split("\n- 证据锚点：", 1)
+        if "- 关键金句 / 结论：" in quote_part:
+            quote_head, quote_body = quote_part.split("- 关键金句 / 结论：", 1)
+            formatted_lines = []
+            pending_source_language = None
+            for line in quote_body.splitlines(keepends=True):
+                bullet = re.match(r"^([ \t]*)-[ \t]+(.+?)(\n?)$", line)
+                if bullet:
+                    content = bullet.group(2).strip()
+                    italic = re.fullmatch(r"\*([^*]+)\*", content)
+                    words = italic.group(1) if italic else content
+                    language = "zh" if len(re.findall(r"[\u4e00-\u9fff]", words)) > len(re.findall(r"[A-Za-z]+", words)) else "en"
+                    if italic and pending_source_language and language != pending_source_language:
+                        formatted_lines.append(f"    *{words}*{bullet.group(3)}")
+                        pending_source_language = None
+                    else:
+                        formatted_lines.append(f"  - {words}{bullet.group(3)}")
+                        pending_source_language = language
+                else:
+                    formatted_lines.append(line)
+                    if re.match(r"^[ \t]+\*[^*\n]+\*[ \t]*$", line):
+                        pending_source_language = None
+            quote_body = "".join(formatted_lines)
+            if not re.search(r"(?m)^[ \t]+\*[^*\n]+\*[ \t]*$", quote_body):
+                for source in re.findall(r"(?m)^[ \t]+-[ \t]+([^\n]+)$", quote_body):
+                    source = source.strip()
+                    anchor = re.search(
+                        r"(?m)^[ \t]+-[ \t]+(?:\[[^\]]+\][ \t]+)?\*?" + re.escape(source)
+                        + r"\*?[ \t]*\n([ \t]+\*[^*\n]+\*)",
+                        evidence_part,
+                    )
+                    if anchor:
+                        quote_body = f"\n  - {source}\n{anchor.group(1)}"
+                        break
+            quote_part = quote_head + "- 关键金句 / 结论：" + quote_body
+        if transcript_segments and all(not row.get("timestamp") or row.get("timestamp") == "unknown" for row in transcript_segments):
+            evidence_lines = evidence_part.splitlines(keepends=True)
+            verified_lines = []
+            skip_translation = False
+            for line in evidence_lines:
+                if skip_translation and re.match(r"^[ \t]+\*[^*\n]+\*[ \t]*$", line):
+                    skip_translation = False
+                    continue
+                skip_translation = False
+                anchor = re.match(r"^([ \t]+)-[ \t]+(?:\[[^\]]+\][ \t]+)?\*?([^*\n]+)\*?(\n?)$", line)
+                if not anchor:
+                    verified_lines.append(line)
+                    continue
+                source = anchor.group(2).strip()
+                paragraph = next(
+                    (index for index, row in enumerate(transcript_segments, 1) if source.casefold() in str(row.get("text") or "").casefold()),
+                    None,
+                )
+                if paragraph is None:
+                    skip_translation = True
+                    continue
+                verified_lines.append(f"{anchor.group(1)}- [原文段落 {paragraph}] *{source}*{anchor.group(3)}")
+            evidence_part = "".join(verified_lines)
+        brief = quote_part + "\n- 证据锚点：" + evidence_part
+    def standardize_long_minutes(match: re.Match[str]) -> str:
+        minutes = int(match.group(1))
+        return f"[{minutes // 60}:{minutes % 60:02d}:{match.group(2)}]" if minutes >= 60 else match.group(0)
+    brief = re.sub(r"\[(\d{2,}):(\d{2})\]", standardize_long_minutes, brief)
     return brief
 
 
@@ -181,6 +251,7 @@ def _split_synthesis(text: str) -> tuple[str, str, str, str, str]:
 def _synthesis_issues(parts: tuple[str, str, str, str, str]) -> list[str]:
     title, first, third, fourth, fifth = parts
     issues: list[str] = []
+    issues.extend(_title_issues(title))
     if any(term in title for term in ["范式", "重构", "重塑", "奇点", "深度洞察"]):
         issues.append(f"主标题仍含抽象拼词：{title}")
     if "：" in title.split("(", 1)[0] or ":" in title.split("(", 1)[0]:
@@ -221,10 +292,12 @@ def _extract_targeted_section(text: str, section_key: str) -> tuple[str | None, 
     text = _strip_code_fences(text)
     if section_key == "title_first":
         title_match = re.search(r"^#\s+.+$", text, re.MULTILINE)
-        section_match = re.search(r"^##\s+第一部分.*\Z", text, re.DOTALL | re.MULTILINE)
+        section_match = re.search(r"^##\s+第一部分[^\n]*", text, re.MULTILINE)
         if not title_match or not section_match:
             raise SystemExit("Targeted title/first-section output is incomplete.")
-        return title_match.group(0).strip(), section_match.group(0).strip()
+        next_section = re.search(r"^##\s+", text[section_match.end():], re.MULTILINE)
+        section_end = section_match.end() + next_section.start() if next_section else len(text)
+        return title_match.group(0).strip(), text[section_match.start():section_end].strip()
     label = {"third": "第三部分", "fourth": "第四部分", "fifth": "第五部分"}[section_key]
     section_match = re.search(rf"^##\s+{label}.*\Z", text, re.DOTALL | re.MULTILINE)
     if not section_match:
@@ -312,6 +385,8 @@ def _repair_synthesis_parts(
             try:
                 revision_source = cached_path.read_text(encoding="utf-8")
                 cached_title, cached_section = _extract_targeted_section(revision_source, section_key)
+                if section_key == "title_first":
+                    revision_source = f"{cached_title}\n\n{cached_section}"
                 candidate = [title, first, third, fourth, fifth]
                 target_index = {"title_first": 1, "third": 2, "fourth": 3, "fifth": 4}[section_key]
                 candidate[target_index] = cached_section
@@ -326,12 +401,17 @@ def _repair_synthesis_parts(
                     continue
             except SystemExit:
                 revision_source = ""
+        if section_key == "title_first" and any(issue.startswith("第一部分") for issue in issues):
+            revision_source = f"{title}\n\n{first}"
+        if section_key == "fifth" and any(issue.startswith("第五部分") for issue in issues):
+            rejected_fifth = chunk_dir / "synthesis-fifth-rejected.md"
+            revision_source = rejected_fifth.read_text(encoding="utf-8") if rejected_fifth.exists() else fifth
         if revision_source:
             limits = {
-                "title_first": "第一行必须是 `# 中文完整总结句 (Natural English Translation)`；第二行必须是 `## 第一部分：摘要 (Summary)`，后面才是正文。保留原稿有证据支撑的共同判断。标题不用冒号、抽象拼词或读者指令；第一部分压缩到700-900个汉字，连同标题和Markdown标记总长度不超过1200字符。完全不提黄仁勋、Jensen、NVIDIA或英伟达，也不要复述相关未经核验的争议。",
+                "title_first": "第一行必须是 `# 中文完整总结句 (Natural English Translation)`；第二行必须是 `## 第一部分：摘要 (Summary)`，其后只写摘要，不要输出第二至第五部分。保留原稿有证据支撑的共同判断。标题是一句自然的总结性判断，禁止‘重构’‘重塑’‘范式’‘奇点’‘深度洞察’、冒号、分号和读者指令。第一部分写四个完整自然段，每段约250-280个汉字，正文合计约1050个汉字，连同标题和Markdown标记总长度必须在850-1150字符之间。完全不提黄仁勋、Jensen、NVIDIA或英伟达，也不要复述相关未经核验的争议。",
                 "third": "保留跨集机制和边界，将本部分连同标题与Markdown标记压缩到1400-2200字符。",
                 "fourth": "保留至少三个跨集二阶机制、相反证据和行动含义，写成三个有具体证据与边界的独立主题，每个主题至少两段；本部分连同标题与Markdown标记写到1300-1600字符，不得短于1100字符。节目预测和动机指控只能明确归属于嘉宾，不得当作事实。完全不提黄仁勋、Jensen、NVIDIA或英伟达。",
-                "fifth": "保留原稿有材料支撑的分析，改成恰好三个独立主题，标题逐行严格写成**主题一：...**、**主题二：...**、**主题三：...**；每个主题恰好两个自然段，全文连同标题和Markdown标记控制在1200-1700字符。不要编造固定时间表、预算或绩效百分比。",
+                "fifth": "保留原稿有材料支撑的分析，改成恰好三个独立主题，标题逐行严格写成**主题一：...**、**主题二：...**、**主题三：...**；每个主题恰好两个自然段，全文连同标题和Markdown标记控制在1200-1700字符。删除原稿所有没有资料依据的30%、99%、连续6个月等数字阈值，不要换成别的具体数字；改成定性退出条件和可观察的比较指标。不要编造固定时间表、预算或绩效百分比。",
             }
             targeted = _generate_text(
                 "你是播客研报主编。只编辑以下Gemini原稿，不添加原稿之外的事实。只输出修订后的指定标题和正文，不输出说明、字数统计或其他章节。保留可核查的具体机制、限制和判断，删去重复与空话。输出前逐字符核对长度与格式。\n\n"
@@ -366,7 +446,7 @@ def _repair_synthesis_parts(
             revision_issues = _synthesis_issues(tuple(candidate))
             relevant_issues = [
                 issue for issue in revision_issues
-                if issue.startswith(label) or (section_key == "title_first" and issue.startswith("主标题"))
+                if issue.startswith(label)
             ]
             if relevant_issues:
                 rejected_path.write_text(targeted + "\n", encoding="utf-8")
@@ -418,7 +498,7 @@ def _title_issues(title: str) -> list[str]:
         issues.append("主标题使用冒号拼接概念")
     if re.search(r"(?:开发者|企业|组织|决策者|投资者)(?:应|必须|需要)", chinese_title):
         issues.append("主标题写成了面向读者的行动指令")
-    if not re.search(r"\([A-Za-z][^()]{8,}\)\s*$", title):
+    if not re.search(r"\([A-Za-z][^()\n]{8,}\)\s*$", title):
         issues.append("主标题缺少括号内英文翻译")
     return issues
 
@@ -786,6 +866,7 @@ def assemble(package_dir: Path, *, model: str, timeout: int, synthesis_file: Pat
     if issues:
         raise SystemExit("Synthesis failed quality gates: " + "; ".join(issues))
     title, first, third, fourth, fifth = parts
+    third = re.sub(r"(?m)^###\s+(.+?)\s*$", r"**\1**", third)
 
     final_path = ROOT / "reports" / "markdown" / f"{run_id}-gemini-report.md"
     final_path.parent.mkdir(parents=True, exist_ok=True)

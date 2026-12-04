@@ -11,7 +11,9 @@ import pdfplumber
 from import_official_vtt_transcript import DEFAULT_OUT_DIR, clean_filename
 
 
-SPEAKER_RE = re.compile(r"(?m)^(Allison Nathan|Chamath Palihapitiya|Eric Sheridan):\s*")
+SPEAKER_RE = re.compile(
+    r"(?m)^(Allison Nathan|Chamath Palihapitiya|Eric Sheridan|Marco Argenti|Jacqueline Arthur|George Lee):\s*"
+)
 
 
 def parse_speaker_turns(pages: list[str]) -> list[dict[str, object]]:
@@ -46,7 +48,7 @@ def main() -> None:
     with pdfplumber.open(args.pdf_file) as pdf:
         pages = [page.extract_text() or "" for page in pdf.pages]
     title = str(episode.get("episode_title") or "").strip()
-    if not pages or "What Will Determine the Durability of the AI" not in pages[0]:
+    if not pages or re.sub(r"\s+", " ", title).casefold() not in re.sub(r"\s+", " ", pages[0]).casefold():
         raise SystemExit("Official PDF title did not match the manifest; refusing import.")
     segments = parse_speaker_turns(pages)
     if len(segments) < 15:

@@ -157,9 +157,24 @@ def _section(brief: str, label: str, next_label: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+def _normalize_brief_layout(brief: str) -> str:
+    labels = (
+        "原始标题", "来源与发布者", "原始链接", "Transcript 来源", "核心内容摘要",
+        "情报价值点", "关键金句 / 结论", "证据锚点",
+    )
+    pattern = re.compile(rf"^([ \t]*)({'|'.join(re.escape(label) for label in labels)})([：:])", re.M)
+    brief = pattern.sub(lambda match: f"{match.group(1)}- {match.group(2)}{match.group(3)}", brief)
+    return re.sub(r"(?<=[\u4e00-\u9fff])\n\s*\n(?=[\u4e00-\u9fff])", "", brief)
+
+
 def _standalone_field(markdown: str, label: str) -> str:
+    field_names = (
+        "原始标题", "来源与发布者", "原始链接", "Transcript 来源", "核心内容摘要",
+        "情报价值点", "关键金句 / 结论", "证据锚点",
+    )
+    next_field = "|".join(re.escape(name) for name in field_names)
     match = re.search(
-        rf"^\s*- {re.escape(label)}[：:]\s*(.*?)(?=^\s*- [^\n]+[：:]|\Z)",
+        rf"^[ \t]*(?:-[ \t]*)?{re.escape(label)}[：:]\s*(.*?)(?=^[ \t]*(?:-[ \t]*)?(?:{next_field})[：:]|\Z)",
         markdown,
         re.M | re.S,
     )
@@ -175,6 +190,34 @@ def _replace_section(brief: str, label: str, next_label: str, content: str) -> s
     if count != 1:
         raise ValueError(f"Could not replace {label} in Gemini brief")
     return updated
+
+
+def _reflow_prose_paragraphs(brief: str) -> str:
+    for label, next_label, lower, upper, minimum, preferred in (
+        ("核心内容摘要", "情报价值点", 800, 1150, 3, 4),
+        ("情报价值点", "关键金句 / 结论", 320, 550, 2, 2),
+    ):
+        content = _section(brief, label, next_label)
+        if not lower <= len(re.sub(r"\s+", "", content)) <= upper:
+            continue
+        paragraphs = [part.strip() for part in re.split(r"\n\s*\n", content) if part.strip()]
+        if len(paragraphs) != 1:
+            continue
+        sentences = [part for part in re.split(r"(?<=[。！？])(?=\S)", "".join(paragraphs)) if part]
+        count = min(preferred, len(sentences))
+        if count < minimum:
+            continue
+        total = sum(len(part) for part in sentences)
+        pieces: list[str] = []
+        start = 0
+        for group in range(1, count):
+            candidates = range(start + 1, len(sentences) - (count - group) + 1)
+            end = min(candidates, key=lambda index: abs(sum(len(part) for part in sentences[:index]) - total * group / count))
+            pieces.append("".join(sentences[start:end]).strip())
+            start = end
+        pieces.append("".join(sentences[start:]).strip())
+        brief = _replace_section(brief, label, next_label, "\n\n".join(pieces))
+    return brief
 
 
 def _brief_issues(brief: str) -> list[str]:
@@ -305,20 +348,22 @@ def generate_chunked(
         meta_path = chunk_dir / f"{index:02d}-episode-brief.json"
         work_path = chunk_dir / f"{index:02d}-episode-brief.work.md"
         if resume and brief_path.exists():
-            brief = brief_path.read_text(encoding="utf-8")
+            brief = _normalize_brief_layout(brief_path.read_text(encoding="utf-8"))
             print(f"resume {index}/{len(episodes)} {brief_path}")
         else:
             print(f"generate {index}/{len(episodes)} {episode['episode_title']}")
             try:
                 base_prompt = _episode_prompt(run_id, episode)
                 if resume and work_path.exists():
-                    brief = work_path.read_text(encoding="utf-8")
+                    brief = _reflow_prose_paragraphs(_normalize_brief_layout(work_path.read_text(encoding="utf-8")))
                     issues = _brief_issues(brief)
                     print(f"resume targeted repair {index}: {'; '.join(issues)}")
                 else:
                     brief = ""
                     issues = []
                 for quality_attempt in range(4):
+                    if brief and not issues:
+                        break
                     quality_prompt = base_prompt
                     prose_fields = [
                         label
@@ -329,13 +374,26 @@ def generate_chunked(
                         issue.startswith(("核心内容摘要", "情报价值点")) for issue in issues
                     )
                     if targeted_prose_retry:
-                        quality_prompt += (
-                            "\n\n本次是定向字段重试。只输出下列未通过字段，不要输出标题、链接、金句、"
-                            "证据锚点或解释。每个字段仍以 `- 字段名：` 开头，并严格满足字数和段落要求。"
-                            "为抵消模型对中文字符的系统性少计，本次定向修复时："
-                            "摘要固定 3-4 个完整自然段，不要把每个观点拆成小段；"
-                            "价值点固定 2 段、每段按 130-160 个中文字符撰写。"
-                            "未通过项：\n- " + "\n- ".join(issues)
+                        excerpts = []
+                        for label in prose_fields:
+                            next_label = "情报价值点" if label == "核心内容摘要" else "关键金句 / 结论"
+                            excerpts.append(f"- {label}：{_section(brief, label, next_label)}")
+                        source_context = _section(brief, "核心内容摘要", "情报价值点")
+                        anchor_context = brief.split("- 证据锚点：", 1)[-1][:4000]
+                        quality_prompt = (
+                            "你只修订下面 Gemini 已写出的字段，不要引入新事实、人物、数字或结论，"
+                            "不要增删已有事实，也不要改动其他字段。只输出需要修订的字段，"
+                            "每个字段以 `- 字段名：` 开头，不要解释。"
+                            "核心内容摘要须有 850-1050 个非空白中文字符，写成 4 段，"
+                            "每段 220-250 个非空白中文字符、至少 4 个完整句子；"
+                            "情报价值点须有 350-500 个非空白中文字符、2 段，"
+                            "每段至少 180 个非空白中文字符。"
+                            "把已有事实展开成具体机制、适用边界和可检验的意义，避免重复或填充。"
+                            "如果当前字段太短，可使用下方同一集已生成摘要中的事实补足，"
+                            "但不得改写摘要，也不得添加未出现的新事实。\n\n未通过项：\n- "
+                            + "\n- ".join(issues) + "\n\n现有字段：\n" + "\n\n".join(excerpts)
+                            + "\n\n同集已生成摘要（仅供事实核对）：\n" + source_context
+                            + "\n\n同集已有证据锚点（仅供事实核对）：\n" + anchor_context
                         )
                     elif issues:
                         quality_prompt += (
@@ -358,7 +416,7 @@ def generate_chunked(
                             brief = _replace_section(brief, label, next_label, replacement)
                     else:
                         brief = response
-                    brief = _drop_low_value_anchors(brief)
+                    brief = _reflow_prose_paragraphs(_drop_low_value_anchors(_normalize_brief_layout(brief)))
                     work_path.write_text(brief + "\n", encoding="utf-8")
                     issues = _brief_issues(brief)
                     if not issues:

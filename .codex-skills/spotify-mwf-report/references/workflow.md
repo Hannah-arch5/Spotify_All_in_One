@@ -12,7 +12,7 @@
 
 ## 2. Determine Window And Manifest
 
-- Enumerate all pending scheduled reports before collection. If more than one report is pending, create separate dated manifests for the entire backlog and prepare all their transcripts before generating any report. This is the default workflow, not an exception that needs renewed permission.
+- Enumerate all pending scheduled reports before collection and create separate dated manifests. Generate each report in date order once its own verified originals and evidence package are complete; continue other windows' subtitle collection and Chinese translation in parallel.
 - Prefer the project scripts and schedule logic already in the repo.
 - For fixed windows, avoid overlapping reports. If a prior report included post-cutoff episodes, dedupe before generating the next report.
 - Keep the manifest path explicit in all later commands.
@@ -24,7 +24,7 @@
 
 ## 3. Transcript Collection
 
-- For multiple pending reports, finish collection and complete Chinese backfill across every manifest first. Reuse already verified archives rather than downloading them again; do not merge windows or mark reports seen during preparation. Require each manifest's identity checks, language audit and `audit_transcript_archive_integrity.py --require-clean` to pass before entering report generation. A collection/translation blocker pauses batch generation until resolved or explicitly waived by Hannah.
+- For multiple pending reports, work on subtitles and report generation concurrently across windows. Reuse verified archives and never merge windows. Require the current report's exact-identity original transcripts and evidence package before Gemini; continue Chinese backfill in parallel, but require complete Chinese archives, clean language/integrity audits and verified subtitle backup for that report before final delivery or mark-seen.
 - First run the project pipeline/evidence step to learn exactly which transcripts are missing.
 - Preferred CDP native transcript workflow:
   - Use the user's logged-in Comet/Chrome session with a local DevTools port when available.
@@ -52,7 +52,7 @@
 - Back up the prepared subtitles independently of the report review boundary:
   - Local original archive: `data/transcripts/spotify_en/` (contains English and Chinese-program originals); Chinese archive: `data/transcripts/spotify_zh/`.
   - Google Drive `Spotify字幕` holds actual English original JSON; child `Spotify字幕-中文` holds complete Chinese JSON. Chinese-program originals belong to the Chinese destination through their complete Chinese archive artifact, not the English root.
-  - Run `scripts/backup_spotify_transcripts_to_drive.py --evidence-pack <evidence-pack>` for each ready manifest. For multiple reports, finish their subtitle preparation/backups before generation. This subtitle-backup authorization does not authorize uploading an unreviewed DOCX/PDF.
+  - Run `scripts/backup_spotify_transcripts_to_drive.py --evidence-pack <evidence-pack>` for each ready manifest. Subtitle backups may finish while Gemini generates a report, but must verify before that report's final delivery. This subtitle-backup authorization does not authorize uploading an unreviewed DOCX/PDF.
   - Local `.env` pins `SPOTIFY_TRANSCRIPT_DRIVE_FOLDER_ID` and `SPOTIFY_TRANSCRIPT_ZH_DRIVE_FOLDER_ID`; `SPOTIFY_TRANSCRIPT_BACKUP_ENABLED=1` enables the pipeline/service integration. Keep these account-specific values out of Git. The pipeline backs up ready files before Gemini; final service delivery requires the complete current-report subtitle backup again before external report delivery/mark-seen.
   - Use incremental `copy`, never destructive `sync`; retain local files and cloud extras. Verify every selected remote file's unique name, size and MD5, and save the receipt under `data/service_logs/`. A full-history backup without `--evidence-pack` backs up all available valid archives and separately lists historical Chinese gaps; do not call those gaps complete. Never suppress current-report missing-Chinese failures.
 - For late-arriving RSS backfills, transcript coverage must be checked exactly like a normal run: original/English transcript first, then Chinese archive completeness or a recorded blocker. The final report should include the backfilled item at the end of 第二部分 unless Hannah explicitly asks to rebuild the older report.
@@ -62,13 +62,13 @@
   - If command-line translation/proxy access is blocked but the user's logged-in Comet browser can reach the Google Translate-style endpoint, use `scripts/translate_spotify_transcripts_to_zh_cdp.js --evidence-pack <evidence-pack> --status-json data/background_jobs/<run_id>-zh-cdp-translation-status.json --port 9223` as a non-Gemini backfill route.
   - Source must be the exact archived original transcript JSON referenced by the evidence pack.
   - The translator writes `sourceTranscriptSha256`, provider metadata, and complete segment translations; it must skip already complete Chinese files.
-  - If Google Translate is rate-limited, paused, or blocked, record the completed/missing Chinese count in `PROJECT_MEMORY.md`, create/retain a resumable status file under `data/background_jobs/`, and resume as soon as the blocker clears. Do not let Chinese gaps silently persist across runs. The multiple-report batch gate requires resolving these gaps before generation; for a single report, original coverage can permit generation while backfill continues unless Hannah requires otherwise.
+  - If Google Translate is rate-limited, paused, or blocked, record the completed/missing Chinese count in `PROJECT_MEMORY.md`, create/retain a resumable status file under `data/background_jobs/`, and resume as soon as the blocker clears. Do not let Chinese gaps silently persist across runs. Complete original coverage permits generation for that report while Chinese backfill continues, but final delivery still requires complete Chinese archives.
 
 ## 4. Gemini Report
 
 - All substantive report content and revisions must come from Gemini. Codex may correct exact source text, links, heading mechanics and rendering defects, but must not draft or replace titles, summaries, per-episode analysis, Parts 3/4/5 or other editorial prose. If Gemini is unavailable, preserve state and stop rather than switching to local authorship unless Hannah explicitly overrides the rule for that report.
 - Minimize usage: keep transcripts in local files, generate resumable briefs once, make one combined synthesis request by default, and retry only the failed episode or section. A request to shorten an existing report sends only its integrated synthesis, never all transcripts or the unchanged episode section.
-- When multiple reports were pending, confirm that every dated manifest has passed transcript preparation before generating the oldest report. Then make and review/deliver each report separately in date order; advance collection does not waive the PDF review boundary or the per-report completion gates.
+- When multiple reports are pending, generate each separately in date order as soon as its own originals and evidence are ready, while other windows' subtitle work continues. Advance collection does not waive the PDF review boundary or the per-report Chinese/archive/delivery gates.
 - Use the repo's pipeline scripts, usually chunked Gemini mode.
 - For a long window, generate resumable episode briefs with `generate_chunked_gemini_report.py --briefs-only`, review them against the originals, then use `assemble_gemini_report_from_briefs.py` for compact integrated synthesis. This avoids spending an extra oversized full-report request. Keep editorial provenance honest and review synthesis for unsupported cross-episode claims.
 - Treat depth checks as blocking: each brief must satisfy the generator's minimum summary/value paragraph counts and 3-8 substantive evidence anchors; retry only missing or failing indexes when possible. If a combined synthesis compresses Parts 1/3/4/5, generate those sections separately and validate each before assembly.
