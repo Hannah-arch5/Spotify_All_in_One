@@ -35,6 +35,24 @@ class GeminiBriefLayoutTests(unittest.TestCase):
         self.assertEqual(len(_section(formatted, "核心内容摘要", "情报价值点").split("\n\n")), 4)
         self.assertEqual(len(_section(formatted, "情报价值点", "关键金句 / 结论").split("\n\n")), 2)
 
+    def test_merges_extra_paragraph_without_changing_summary_words(self) -> None:
+        parts = ["这段说明节目中的具体机制与限制。" * 12 for _ in range(5)]
+        summary = "\n\n".join(parts)
+        brief = f"- 核心内容摘要：{summary}\n- 情报价值点：价值。\n- 关键金句 / 结论：\n"
+        formatted = _reflow_prose_paragraphs(brief)
+        revised = _section(formatted, "核心内容摘要", "情报价值点")
+        self.assertEqual(revised.replace("\n", ""), summary.replace("\n", ""))
+        self.assertEqual(len(revised.split("\n\n")), 4)
+
+    def test_splits_two_paragraph_summary_without_changing_words(self) -> None:
+        parts = ["这个案例说明长期决策必须核对证据边界。" * 22, "另一项机制说明执行结果仍需持续验证。" * 22]
+        summary = "\n\n".join(parts)
+        brief = f"- 核心内容摘要：{summary}\n- 情报价值点：价值。\n- 关键金句 / 结论：\n"
+        formatted = _reflow_prose_paragraphs(brief)
+        revised = _section(formatted, "核心内容摘要", "情报价值点")
+        self.assertEqual(revised.replace("\n", ""), summary.replace("\n", ""))
+        self.assertEqual(len(revised.split("\n\n")), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

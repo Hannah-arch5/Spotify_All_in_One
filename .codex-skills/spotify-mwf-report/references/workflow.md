@@ -24,7 +24,7 @@
 
 ## 3. Transcript Collection
 
-- For multiple pending reports, work on subtitles and report generation concurrently across windows. Reuse verified archives and never merge windows. Require the current report's exact-identity original transcripts and evidence package before Gemini; continue Chinese backfill in parallel, but require complete Chinese archives, clean language/integrity audits and verified subtitle backup for that report before final delivery or mark-seen.
+- For multiple pending reports, work on subtitles and independent Gemini episode briefs concurrently across windows when provider quota/rate capacity permits. Reuse verified archives, prioritize oldest-first synthesis/export, and never merge windows. Require each report's exact-identity original transcripts and evidence package before its Gemini calls; continue Chinese backfill in parallel, but require complete Chinese archives, clean language/integrity audits and verified subtitle backup for that report before final delivery or mark-seen.
 - First run the project pipeline/evidence step to learn exactly which transcripts are missing.
 - Preferred CDP native transcript workflow:
   - Use the user's logged-in Comet/Chrome session with a local DevTools port when available.
@@ -67,8 +67,8 @@
 ## 4. Gemini Report
 
 - All substantive report content and revisions must come from Gemini. Codex may correct exact source text, links, heading mechanics and rendering defects, but must not draft or replace titles, summaries, per-episode analysis, Parts 3/4/5 or other editorial prose. If Gemini is unavailable, preserve state and stop rather than switching to local authorship unless Hannah explicitly overrides the rule for that report.
-- Minimize usage: keep transcripts in local files, generate resumable briefs once, make one combined synthesis request by default, and retry only the failed episode or section. A request to shorten an existing report sends only its integrated synthesis, never all transcripts or the unchanged episode section.
-- When multiple reports are pending, generate each separately in date order as soon as its own originals and evidence are ready, while other windows' subtitle work continues. Advance collection does not waive the PDF review boundary or the per-report Chinese/archive/delivery gates.
+- Minimize usage and idle time for a single report as well as a backlog: keep transcripts in local files, generate resumable briefs once, make one combined synthesis request by default, and retry only the failed field, episode or section. Use no fixed per-episode wait by default; back off only for actual provider rate limits, and stop for quota exhaustion. Formatting-only paragraph repair preserves Gemini wording without another Gemini call. A request to shorten an existing report sends only its integrated synthesis, never all transcripts or the unchanged episode section.
+- When multiple reports are pending, generate each separate final synthesis/export in date order once its own originals, briefs and evidence are ready; briefs for other ready windows may run concurrently. Advance collection does not waive the PDF review boundary or the per-report Chinese/archive/delivery gates.
 - Use the repo's pipeline scripts, usually chunked Gemini mode.
 - For a long window, generate resumable episode briefs with `generate_chunked_gemini_report.py --briefs-only`, review them against the originals, then use `assemble_gemini_report_from_briefs.py` for compact integrated synthesis. This avoids spending an extra oversized full-report request. Keep editorial provenance honest and review synthesis for unsupported cross-episode claims.
 - Treat depth checks as blocking: each brief must satisfy the generator's minimum summary/value paragraph counts and 3-8 substantive evidence anchors; retry only missing or failing indexes when possible. If a combined synthesis compresses Parts 1/3/4/5, generate those sections separately and validate each before assembly.
