@@ -1,13 +1,23 @@
+import json
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from generate_chunked_gemini_report import _normalize_brief_layout, _reflow_prose_paragraphs, _section, _standalone_field
+from generate_chunked_gemini_report import _minute_retry_delay, _normalize_brief_layout, _reflow_prose_paragraphs, _section, _standalone_field
 
 
 class GeminiBriefLayoutTests(unittest.TestCase):
+    def test_only_short_per_minute_quota_retries(self) -> None:
+        minute = {"error": {"details": [
+            {"violations": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]},
+            {"retryDelay": "17s"},
+        ]}}
+        self.assertEqual(_minute_retry_delay(json.dumps(minute)), 19.0)
+        daily = {"error": {"details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}
+        self.assertIsNone(_minute_retry_delay(json.dumps(daily)))
+
     def test_recovers_missing_bullets_without_changing_prose(self) -> None:
         brief = "核心内容摘要：社会\n\n群体。\n情报价值点：有价值。\n- 关键金句 / 结论：\n"
         normalized = _normalize_brief_layout(brief)

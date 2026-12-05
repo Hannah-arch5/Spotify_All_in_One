@@ -8,6 +8,14 @@ from assemble_gemini_report_from_briefs import _extract_targeted_section, _norma
 
 
 class TargetedSynthesisTests(unittest.TestCase):
+    def test_restores_misspelled_episode_heading(self) -> None:
+        normalized = _normalize_brief(
+            "#### 情原 13：原则与算法\n- 原始标题：旧题",
+            {"index": 13, "episode_title": "原题"},
+        )
+        self.assertIn("#### 情报 13：原则与算法", normalized)
+        self.assertIn("- 原始标题：原题", normalized)
+
     def test_extra_sections_do_not_extend_summary(self) -> None:
         text = "# 总结句 (A summary)\n\n## 第一部分：摘要 (Summary)\n正文。\n\n## 第二部分：多余\n不应并入。"
         title, first = _extract_targeted_section(text, "title_first")

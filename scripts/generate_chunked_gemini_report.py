@@ -26,6 +26,25 @@ class GeminiQuotaError(RuntimeError):
     pass
 
 
+def _minute_retry_delay(body: str) -> float | None:
+    try:
+        details = json.loads(body).get("error", {}).get("details", [])
+        minute_limit = any(
+            "PerMinute" in str(violation.get("quotaId") or "")
+            for detail in details
+            for violation in detail.get("violations", [])
+        )
+        if not minute_limit:
+            return None
+        for detail in details:
+            match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)s", str(detail.get("retryDelay") or ""))
+            if match:
+                return min(60.0, float(match.group(1)) + 2.0)
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return None
+
+
 def _read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -71,6 +90,10 @@ def _generate_text(
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
             if exc.code == 429:
+                delay = _minute_retry_delay(body)
+                if delay is not None and attempt < max_retries:
+                    time.sleep(delay)
+                    continue
                 raise GeminiQuotaError(f"Gemini API quota exhausted: {body}") from exc
             if (
                 exc.code == 400

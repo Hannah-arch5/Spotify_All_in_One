@@ -3,7 +3,14 @@
 > Global memory: before starting or continuing this project, read `/Users/hannah/Documents/Codex/GLOBAL_MEMORY.md` first.
 
 
-Updated: 2026-12-04 CST
+Updated: 2026-12-05 CST
+
+## 2026-12-05 CST - Five PDFs Await Batch Review
+
+- 261125, 261127, 261130, 261202, and 261204 each have separate Gemini-authored Markdown, native Word DOCX and PDF in `reports/markdown`, `reports/word`, and `reports/pdf`, named with their intended report date. The five PDFs have 29, 33, 38, 25, and 44 pages respectively. Content checks pass; DOCX/PDF format audits have zero issues. 261127 has a conditional break before Part 4 to avoid a bottom-quarter heading. 261204 Parts 3/4/5 start at page 41/.116, page 42/.533, and page 43/.591; its first and Part 5 pages were visually inspected. All report uploads and mark-seen remain on hold until Hannah reviews and approves the complete batch.
+- 261204 has 18/18 original and Chinese subtitles, a clean identity/duplicate/incomplete audit, and verified Drive subtitle backup (`data/service_logs/20261204-174445-078564-transcript-drive-backup/receipt.json`, 17 English and 18 Chinese files). A Gemini 429 during episode 16 was a 15-requests-per-minute Free Tier limit with a 17-second RetryInfo, not daily exhaustion. `scripts/generate_chunked_gemini_report.py` now backs off only for explicit per-minute quota and preserves completed briefs; daily/other quota remains blocking.
+- Generic synthesis QA found and removed stale 261125-specific named-person/company/episode-number restrictions from `scripts/assemble_gemini_report_from_briefs.py`; generic attribution safeguards remain. 261202 Part 5 needed a targeted Gemini expansion grounded in saved compact episode briefs, without resending full transcripts. 261130 needed Gemini-produced English translations for two Chinese-source quotes and mechanical restoration of missing metadata/quote formatting. The targeted layout tests pass. These future-facing code changes do not rewrite already generated reports.
+- Project code checkpoints `770b765` and `5a95b18` were pushed to `feature/transpod-auto-translate`; public skill `Hannah-arch5/Spotify_MWF_Report_Skill` main was synced at `b9660cc` with single-report and backlog acceleration. Commit and push the current synthesis/QA fixes after verifying the diff.
 
 ## 2026-12-04 CST - Five-Window Backlog, Concurrent Work
 
