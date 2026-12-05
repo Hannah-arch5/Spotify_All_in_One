@@ -5,7 +5,13 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from assemble_gemini_report_from_briefs import _compact_brief, _normalize_brief, _synthesis_issues
+from assemble_gemini_report_from_briefs import (
+    _compact_brief,
+    _normalize_brief,
+    _section_prompt,
+    _synthesis_issues,
+    _synthesis_prompt,
+)
 from check_gemini_report import _evidence_translation_findings, check
 
 
@@ -163,29 +169,19 @@ Report Date: 2026-11-11
             self.assertTrue(any('核心内容摘要为 799 字' in message for message in messages))
             self.assertTrue(any('情报价值点为 551 字' in message for message in messages))
 
-    def test_rejects_unqualified_nvidia_allegation(self):
-        parts = (
-            '# AI 研发自动化正在改变科技企业增长逻辑 (AI R&D Automation Is Changing Growth)',
-            '## 第一部分：摘要 (Summary)\n\n' + '黄仁勋因间谍丑闻下台。' + '甲' * 700,
-            '## 第三部分：跨节目专题分析 (Cross-Episode Thematic Analysis)\n\n' + '甲' * 1500,
-            '## 第四部分：第二层思维 (Second-Order Thinking)\n\n' + '甲' * 1000,
-            '## 第五部分：结论与战略意义 (Conclusion and Strategic Implications)\n\n' + '甲' * 1100,
-        )
-        issues = _synthesis_issues(parts)
-        self.assertTrue(any('未经独立核验' in issue for issue in issues))
+    def test_synthesis_prompt_requires_attribution_without_report_specific_ban(self):
+        prompt = _synthesis_prompt('run', '261127', {}, ['情报摘要'])
+        self.assertIn('未经独立核验', prompt)
+        self.assertIn('明确归因', prompt)
+        self.assertNotIn('黄仁勋', prompt)
+        self.assertNotIn('NVIDIA', prompt)
 
-    def test_first_section_omits_even_attributed_nvidia_allegation(self):
-        parts = (
-            '# AI 研发自动化正在改变科技企业增长逻辑 (AI R&D Automation Is Changing Growth)',
-            '## 第一部分：摘要 (Summary)\n\n'
-            + '节目声称黄仁勋因间谍丑闻下台，但该叙述未经本项目独立核验。'
-            + '甲' * 700,
-            '## 第三部分：跨节目专题分析 (Cross-Episode Thematic Analysis)\n\n' + '甲' * 1500,
-            '## 第四部分：第二层思维 (Second-Order Thinking)\n\n' + '甲' * 1000,
-            '## 第五部分：结论与战略意义 (Conclusion and Strategic Implications)\n\n' + '甲' * 1100,
-        )
-        issues = _synthesis_issues(parts)
-        self.assertTrue(any('未经独立核验' in issue for issue in issues))
+    def test_section_prompts_keep_generic_attribution_rule(self):
+        for section_key in ('title_first', 'third', 'fourth', 'fifth'):
+            prompt = _section_prompt('run', '261127', {}, ['情报摘要'], section_key)
+            self.assertIn('争议', prompt)
+            self.assertNotIn('黄仁勋', prompt)
+            self.assertNotIn('NVIDIA', prompt)
 
     def test_fifth_section_rejects_missing_themes_and_invented_schedule(self):
         parts = (

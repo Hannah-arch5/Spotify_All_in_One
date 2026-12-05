@@ -11,6 +11,7 @@ import unicodedata
 from docx import Document
 from docx.enum.text import WD_LINE_SPACING
 from docx.oxml.ns import qn
+import pdfplumber
 from pypdf import PdfReader
 
 
@@ -207,6 +208,13 @@ def audit_docx(path: Path) -> dict[str, Any]:
     missing_label_types = [label for label, count in label_counts.items() if count == 0]
     if missing_label_types:
         issues.append(f"missing label types: {missing_label_types}")
+    for label in ("核心内容摘要", "情报价值点"):
+        matches = [p for p in paragraphs if p.text.startswith(label + "：")]
+        if len(matches) != len(episode_headings):
+            issues.append(f"{label} must appear once per episode: {len(matches)} labels for {len(episode_headings)} episodes")
+        joined = [p.text[:80] for p in matches if p.text.strip() != label + "："]
+        if joined:
+            issues.append(f"{label} must be on a separate line from its body: {joined[:5]}")
 
     episode_blank_failures = [
         p.text[:80]
@@ -438,6 +446,25 @@ def audit_pdf(path: Path) -> dict[str, Any]:
     for marker in ("本期核心判断", "逐集情报与证据"):
         if marker not in text:
             issues.append(f"PDF first pages missing expected marker: {marker}")
+    with pdfplumber.open(path) as pdf:
+        for page_number, page in enumerate(pdf.pages, 1):
+            lines = [
+                (line["top"], unicodedata.normalize("NFKC", line["text"]).strip())
+                for line in page.extract_text_lines()
+            ]
+            for index, (top, line) in enumerate(lines):
+                if re.match(r"^第[三四五]部分:", line):
+                    content_fraction = (top - 72) / max(page.height - 144, 1)
+                    if content_fraction > 0.75:
+                        issues.append(f"page {page_number}: part heading starts in bottom quarter: {line[:50]}")
+                if re.match(r"^情报 \d+:", line):
+                    following = [item for _, item in lines[index + 1:]]
+                    if not any(item.startswith("核心内容摘要:") for item in following):
+                        issues.append(f"page {page_number}: episode heading is separated from its summary: {line[:50]}")
+                if line in {"核心内容摘要:", "情报价值点:"}:
+                    following = [item for _, item in lines[index + 1:] if item and not item.isdigit()]
+                    if not following:
+                        issues.append(f"page {page_number}: content label stranded at page end: {line}")
     return {"path": str(path), "issues": issues, "page_count": len(reader.pages)}
 
 

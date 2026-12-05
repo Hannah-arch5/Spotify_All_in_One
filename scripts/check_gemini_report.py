@@ -352,6 +352,11 @@ def check(report_path: Path, manifest_path: Path, evidence_path: Path | None = N
         if not _extract_field(TRANSCRIPT_SOURCE_RE, section["body"]):
             findings.append(Finding("error", f"情报 {expected_index} 缺少 Transcript 来源。"))
 
+        for label in ("核心内容摘要", "情报价值点"):
+            label_count = len(re.findall(rf"(?m)^-\s*{label}[：:]", section["body"]))
+            if label_count != 1:
+                findings.append(Finding("error", f"情报 {expected_index} 的{label}标签出现 {label_count} 次，必须恰好一次。"))
+
         summary_match = SUMMARY_BLOCK_RE.search(section["body"])
         value_match = VALUE_BLOCK_RE.search(section["body"])
         summary_text = summary_match.group(1) if summary_match else ""

@@ -5,6 +5,11 @@
 
 Updated: 2026-12-05 CST
 
+## 2026-12-05 CST - Five-Report Layout Correction Awaiting Review
+
+- Hannah found that per-episode `核心内容摘要` and `情报价值点` labels were attached to prose, one 261127 episode repeated the value label, and some titles/body crossed pages. Corrected the Word renderer to put each label on its own bold line, keep it with its first complete paragraph, and keep the short value block together where possible. Removed only the duplicate second value label in 261127 episode 3; its Gemini-authored prose is unchanged. Added a content check for exactly one of each label per episode and a DOCX audit for standalone labels and episode counts.
+- Re-exported all five native Word PDFs after conditional breaks before 261127 Part 3 and 261202 episode 8/Part 5. Current PDFs: 261125 30 pages, 261127 35, 261130 39, 261202 25, 261204 46. All five content and DOCX/PDF format audits pass, including the new PDF-coordinate gate for bottom-quarter Parts 3/4/5, episode headings separated from their summaries, and stranded content labels. Every episode heading shares a page with its `核心内容摘要` label. Visually checked the formerly stranded 261202 episode 8 and its corrected Part 5; checked a late-page value block in 261204. The full 104-test suite passes. All report uploads and mark-seen still await Hannah's approval of these corrected PDFs.
+
 ## 2026-12-05 CST - Five PDFs Await Batch Review
 
 - 261125, 261127, 261130, 261202, and 261204 each have separate Gemini-authored Markdown, native Word DOCX and PDF in `reports/markdown`, `reports/word`, and `reports/pdf`, named with their intended report date. The five PDFs have 29, 33, 38, 25, and 44 pages respectively. Content checks pass; DOCX/PDF format audits have zero issues. 261127 has a conditional break before Part 4 to avoid a bottom-quarter heading. 261204 Parts 3/4/5 start at page 41/.116, page 42/.533, and page 43/.591; its first and Part 5 pages were visually inspected. All report uploads and mark-seen remain on hold until Hannah reviews and approves the complete batch.

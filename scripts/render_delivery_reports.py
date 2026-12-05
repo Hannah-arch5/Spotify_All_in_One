@@ -566,6 +566,12 @@ def report_body_lines(markdown: str) -> Iterable[str]:
             normalized_line = normalized_line[2:].strip()
         if normalized_line.startswith("Transcript 来源"):
             continue
+        content_label = re.match(r"^(-\s*(?:核心内容摘要|情报价值点)[：:])\s*(.*)$", line)
+        if content_label:
+            yield content_label.group(1)
+            if content_label.group(2):
+                yield content_label.group(2)
+            continue
         yield line
 
 
@@ -592,6 +598,7 @@ def add_report_body(doc: Document, markdown: str) -> None:
     last_role: str | None = None
     previous_body_kind: str | None = None
     previous_paragraph = None
+    value_body_paragraphs = -1
     for line in report_body_lines(markdown):
         role, text = paragraph_role(line)
         if role == "blank":
@@ -644,6 +651,17 @@ def add_report_body(doc: Document, markdown: str) -> None:
             paragraph.paragraph_format.keep_together = True
         if paragraph is not None and role == "body":
             normalized = clean_inline(text)
+            if previous_body_kind == "content_label" and normalized not in CONTENT_BLOCK_LABELS:
+                paragraph.paragraph_format.keep_together = True
+            if normalized == "情报价值点：":
+                value_body_paragraphs = 0
+            elif normalized.startswith(CONTENT_BLOCK_LABELS) or normalized.startswith("关键金句"):
+                value_body_paragraphs = -1
+            elif value_body_paragraphs >= 0:
+                value_body_paragraphs += 1
+                paragraph.paragraph_format.keep_together = True
+                if value_body_paragraphs == 1:
+                    paragraph.paragraph_format.keep_with_next = True
             previous_body_kind = apply_body_spacing(paragraph, normalized, previous_body_kind)
             # Keep the strategic conclusion compact enough to avoid a nearly
             # empty spill page while preserving the normal spacing elsewhere.
