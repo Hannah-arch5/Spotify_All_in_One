@@ -185,6 +185,7 @@ def build(manifest_path: Path, transcript_dir: Path) -> tuple[Path, Path]:
                 "rss_episode_url": episode["episode_url"],
                 "audio_url": episode["audio_url"],
                 "guid": episode["guid"],
+                "late_arrival_note": episode.get("late_arrival_note"),
                 "description_preview": episode["description_preview"],
                 "transcript": match,
                 "status": "ready" if match else "missing_transcript",

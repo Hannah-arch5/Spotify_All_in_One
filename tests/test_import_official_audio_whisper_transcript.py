@@ -23,6 +23,11 @@ class OfficialAudioIdentityTests(unittest.TestCase):
         episode = {"audio_url": url, "guid": "603b6366-ed0f-11f1-9e67-e7751a0c5a42"}
         self.assertEqual(verified_source_id(episode, url), "rss:603b6366-ed0f-11f1-9e67-e7751a0c5a42")
 
+    def test_accepts_exact_podtrac_audio(self) -> None:
+        url = "https://dts.podtrac.com/redirect.mp3/traffic.libsyn.com/secure/show/episode.mp3"
+        episode = {"audio_url": url, "guid": "603b6366-ed0f-11f1-9e67-e7751a0c5a42"}
+        self.assertEqual(verified_source_id(episode, url), "rss:603b6366-ed0f-11f1-9e67-e7751a0c5a42")
+
 
 if __name__ == "__main__":
     unittest.main()

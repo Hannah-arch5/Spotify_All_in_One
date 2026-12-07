@@ -16,7 +16,8 @@ def verified_source_id(episode: dict[str, object], source_url: str) -> str:
     parsed = urlparse(source_url)
     if parsed.scheme != "https" or parsed.hostname not in {
         "aphid.fireside.fm", "media.xyzcdn.net", "traffic.megaphone.fm", "mgln.ai",
-        "anchor.fm", "prfx.byspotify.com", "afp-920373-injected.calisto.simplecastaudio.com",
+        "anchor.fm", "prfx.byspotify.com", "dts.podtrac.com",
+        "afp-920373-injected.calisto.simplecastaudio.com",
     }:
         raise ValueError("Expected a verified official RSS audio URL.")
     if source_url != manifest_url:

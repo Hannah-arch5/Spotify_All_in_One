@@ -88,6 +88,19 @@ def _normalize_brief(brief: str, episode: dict) -> str:
             count=1,
             flags=re.MULTILINE,
         )
+    late_arrival_note = str(episode.get("late_arrival_note") or "").strip()
+    if late_arrival_note and f"- 窗口说明：{late_arrival_note}" not in brief:
+        brief = brief.replace(title_line, f"{title_line}\n- 窗口说明：{late_arrival_note}", 1)
+    verified_url = str(
+        episode.get("spotify_episode_url") or episode.get("rss_episode_url")
+        or episode.get("audio_url") or ""
+    ).strip()
+    if verified_url:
+        link_line = f"- 原始链接：{verified_url}"
+        if re.search(r"(?m)^- 原始链接[：:].*$", brief):
+            brief = re.sub(r"(?m)^- 原始链接[：:].*$", lambda _: link_line, brief, count=1)
+        else:
+            brief = brief.replace(title_line, f"{title_line}\n{link_line}", 1)
     brief = re.sub(
         r"^(\s*- \[[^\]]+\]\s+)(?:Speaker\s*\d+|发言者\s*\d*)[：:]\s*",
         r"\1",

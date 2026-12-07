@@ -8,6 +8,28 @@ from assemble_gemini_report_from_briefs import _extract_targeted_section, _norma
 
 
 class TargetedSynthesisTests(unittest.TestCase):
+    def test_late_arrival_note_follows_locked_original_title(self) -> None:
+        brief = "#### 情报 19：电商基础设施\n- 原始标题：模型旧题\n- 核心内容摘要：正文。"
+        episode = {
+            "index": 19,
+            "episode_title": "Inside Flipkart's Rise",
+            "late_arrival_note": "迟到补入，原属 261204 窗口",
+        }
+        normalized = _normalize_brief(brief, episode)
+        self.assertIn(
+            "- 原始标题：Inside Flipkart's Rise\n- 窗口说明：迟到补入，原属 261204 窗口",
+            normalized,
+        )
+
+    def test_restores_verified_episode_url(self) -> None:
+        brief = "#### 情报 1：主题\n- 原始标题：旧题\n- 原始链接：https://wrong.example/path"
+        normalized = _normalize_brief(
+            brief,
+            {"index": 1, "episode_title": "原题", "rss_episode_url": "https://source.example/episode"},
+        )
+        self.assertIn("- 原始链接：https://source.example/episode", normalized)
+        self.assertNotIn("wrong.example", normalized)
+
     def test_restores_misspelled_episode_heading(self) -> None:
         normalized = _normalize_brief(
             "#### 情原 13：原则与算法\n- 原始标题：旧题",
