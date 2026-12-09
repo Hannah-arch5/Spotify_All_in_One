@@ -29,6 +29,19 @@ class BriefsOnlyTests(unittest.TestCase):
         self.assertLess(prompt.index(summary_label), prompt.index(value_label))
         self.assertIn("中文原句译成英文", prompt)
 
+    def test_episode_prompt_uses_consistent_length_targets_and_actual_source(self):
+        prompt = generator._episode_prompt("fixture", {
+            "index": 1,
+            "podcast_title": "Fixture Podcast",
+            "episode_title": "Fixture Episode",
+            "published_at": "2026-11-16T06:00:00+00:00",
+            "transcript": {"plain_text": "Source text.", "source": "official_rss_vtt"},
+        })
+        self.assertIn("Transcript 来源：official_rss_vtt", prompt)
+        self.assertIn("850-1050 字", prompt)
+        self.assertIn("350-500 字", prompt)
+        self.assertNotIn("130-160", prompt)
+
     def test_rejected_synthesis_revision_does_not_replace_cached_draft(self):
         with tempfile.TemporaryDirectory() as directory:
             chunk_dir = Path(directory)
