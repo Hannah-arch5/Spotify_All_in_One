@@ -270,6 +270,18 @@ def run_service(args: argparse.Namespace) -> dict[str, Any]:
         )
         progress("TRANSCRIPT_BACKUP verified")
 
+    approved_hash = (getattr(args, "approved_pdf_sha256", None) or "").strip().lower()
+    actual_hash = log["render"]["pdf_sha256"]
+    log["review_gate"] = {"pdf": str(pdf_path), "pdf_sha256": actual_hash}
+    if not approved_hash:
+        log["status"] = "pending_review"
+        progress(f"SERVICE pending_review pdf={pdf_path} sha256={actual_hash}")
+        return log
+    if approved_hash != actual_hash:
+        log["status"] = "blocked_approval_hash_mismatch"
+        progress(f"SERVICE blocked_approval_hash_mismatch pdf={pdf_path}")
+        return log
+
     if not args.skip_zotero:
         progress("ZOTERO start")
         log["zotero"] = archive_to_zotero(report_path, pdf_path)
@@ -311,6 +323,10 @@ def main() -> None:
         default=os.environ.get("SPOTIFY_REQUIRE_ZH_TRANSCRIPTS", "0") in {"1", "true", "TRUE", "yes"},
     )
     parser.add_argument("--skip-zotero", action="store_true")
+    parser.add_argument(
+        "--approved-pdf-sha256",
+        help="Only deliver when this SHA-256 matches the exact PDF Hannah reviewed and approved.",
+    )
     parser.add_argument("--skip-drive", action="store_true")
     parser.add_argument("--skip-discord", action="store_true")
     parser.add_argument("--skip-mark-seen", action="store_true")
@@ -339,7 +355,7 @@ def main() -> None:
     log_path = ROOT / "data" / "service_logs" / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}-scheduled-report.json"
     log_path.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"status": log["status"], "log": str(log_path)}, ensure_ascii=False, indent=2))
-    if log["status"] not in {"done", "done_no_new_episodes"}:
+    if log["status"] not in {"done", "done_no_new_episodes", "pending_review"}:
         raise SystemExit(exit_code or 1)
 
 

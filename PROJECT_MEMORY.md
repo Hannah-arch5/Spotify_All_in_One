@@ -3,7 +3,17 @@
 > Global memory: before starting or continuing this project, read `/Users/hannah/Documents/Codex/GLOBAL_MEMORY.md` first.
 
 
-Updated: 2026-12-09 CST
+Updated: 2026-12-11 CST
+
+## 2026-12-11 CST - 261207 And 261209 Delivered; Scheduled Review Gate Enforced
+
+- Hannah approved both reviewed PDFs (261209: `OK`; 261207: `其他也OK`). The 261207 48-page PDF and 261209 26-page PDF remain the approved files; no regeneration or duplicate Discord send is needed. Both manifests were marked seen only after delivery, with 19/19 and 10/10 episode GUIDs respectively.
+- Zotero `1.Spotify情报汇总` contains direct PDF items 4549 (261207, SHA-256 `9cdd28d675460b65e97803342ec05cabb6a162c4689e823ed155650d4a47820b`) and 4550 (261209, SHA-256 `668ef3e7e369ca56b65da030be05cfe3a97e74d88975021b0c0e575bd49128d5`), each verified against its local PDF and tagged `/unread` plus `/2612`. The DB backup is `/Users/hannah/Zotero/zotero.sqlite.backup-1796814841`; full collection tag audit was clean.
+- Their separate DOCX files were uploaded to the configured `gdrive:1.Spotify情报汇总/` folder. Remote/local MD5 matched: 261207 `ef3d2b5711ef0312bb88983b832a8c2c`, 261209 `5e9dbf873bca1969f2ec2f875f37aa82`. Discord `#todo` notification receipts were `1796815028698-bd9ae679-ae89-4dfd-af22-5aa364bda08c-discord` and `1796815037885-773f204c-da45-4766-83c4-617325b8745a-discord`, both `notification_sent` on 2026-12-09 UTC. The managed Discord Studio LaunchAgent recovered after gracefully stopping an orphan port-3000 Node process; the reports were not re-sent.
+- Both transcript archives passed the clean original/Chinese duplicate/completeness audit (19/19 and 10/10). Their post-cleanup private Drive backup receipts are `data/service_logs/20261209-192048-046479-transcript-drive-backup/receipt.json` (18 English, 19 Chinese) and `data/service_logs/20261209-192219-270455-transcript-drive-backup/receipt.json` (8 English, 10 Chinese), all verified by remote size and MD5. The collector Downloads folder had zero JSON; a live late-RSS audit found zero unprocessed late arrivals and zero feed failures.
+- `scripts/run_scheduled_report_service.py` previously proceeded directly from render/audit/backup to Zotero, Drive, Discord, and mark-seen. It now stops as `pending_review` by default. Delivery can proceed only with `--approved-pdf-sha256` matching the exact rendered PDF Hannah approved; a mismatch blocks delivery. The Friday 261211 fixed window is not due until 15:00 CST. The existing Mon/Wed/Fri 15:00 LaunchAgent has no approval hash, so its next successful report run must stop for review. This code change belongs in project Git; no public skill text changed.
+
+The dated entries below are historical snapshots; their earlier "pending review" status for 261207/261209 is superseded by the completed delivery above.
 
 ## 2026-12-09 CST - 261209 Report Ready For Hannah's Review
 
