@@ -5,6 +5,14 @@
 
 Updated: 2026-12-12 CST
 
+## 2026-12-12 CST - 261211 Approved And Delivered
+
+- Hannah approved the reviewed 261211 PDF with `可以了`. The approved DOCX SHA-256 is `19824b1488db215baa21e865827080775fb4c946ac938179d6a13198e21110f3`; PDF SHA-256 is `6a50bb6f3d32867c0f55c22dc14f980bad816c3b405efa5482389bf96d6048b4`. No content was regenerated or changed during delivery.
+- Transcript cleanup imported 0 and left 0 JSON in Downloads/Spotify Transcript Collector. The current evidence-pack integrity audit passed 15/15 originals and 15/15 complete Chinese, with no missing, duplicate, incomplete, or identity conflicts. The private Drive subtitle-backup receipt `data/service_logs/20261212-101032-066599-transcript-drive-backup/receipt.json` verified 14 English files and 15 Chinese files by remote size and MD5.
+- Zotero `1.Spotify情报汇总` direct PDF item `4552` was archived with `/unread` and `/2612`; its storage copy `/Users/hannah/Zotero/storage/RRTAUR64/261211-Spotify播客情报研报.pdf` matched the approved PDF SHA-256. Database backup: `/Users/hannah/Zotero/zotero.sqlite.backup-1797041469`.
+- Google Drive `1.Spotify情报汇总/261211-Spotify播客情报研报.docx` matched local MD5 `0c7c2d1fb7fe3187e527d87ba36a8624`. Discord `#todo` sent the approved PDF; `notification_sent` id `1797041590802-22769aab-55cb-40f4-b707-9ae93fa75711-discord` at `2026-12-12T02:14:34.133Z`. An initial Discord call with a relative path failed before queueing; the absolute-path retry queued once. The managed Discord service was restarted after a stale instance held port 3000, and the single queued notification was sent.
+- Final live RSS audit `data/runs/20261212-101524-680124-late-rss-arrivals-audit.json` had 0 feed failures and 0 unprocessed late episodes across the prior/current window. The 261211 manifest was marked seen for 15 episodes only after all channels and checks succeeded.
+
 ## 2026-12-12 CST - 261211 Report Ready For Hannah's Review
 
 - Hannah explicitly authorized the 261211 originals to the Google Translate-style service and transcript/evidence to Gemini. Valid fixed-window manifest `data/runs/20261211-191151-315090-manifest.json` has 15 episodes, 0 feed failures, in descending publication order; late-RSS audit found 0 unprocessed arrivals. The earlier DNS-failed empty manifest remains invalid. Gemini generated all 15 saved episode briefs, with targeted quality retries and a compact integrated synthesis; episode 12 received a specific Gemini fact-boundary revision so NSA/CIA/cryptography reporting is attributed and marked unverified rather than treated as established policy. Episode 5/11/12 quote source/translation pairs were restored from exact transcript and existing translations, with upright originals and italic translations.
