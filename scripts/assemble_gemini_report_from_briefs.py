@@ -517,7 +517,7 @@ def _title_issues(title: str) -> list[str]:
     return issues
 
 
-def rewrite_title_only(package_dir: Path, *, model: str, timeout: int) -> Path:
+def rewrite_title_only(package_dir: Path, *, model: str, timeout: int, title_note: str | None = None) -> Path:
     evidence = _read_json(package_dir / "transcript-evidence-full.json")
     run_id = evidence["run_id"]
     report_path = ROOT / "reports" / "markdown" / f"{run_id}-gemini-report.md"
@@ -532,6 +532,8 @@ def rewrite_title_only(package_dir: Path, *, model: str, timeout: int) -> Path:
 本期第一部分：
 {first_match.group(0)}
 """
+    if title_note:
+        prompt += "\n本次标题修订要求：" + title_note + "\n"
     issues: list[str] = []
     title = ""
     for _ in range(2):
@@ -915,6 +917,7 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--synthesis-file", type=Path)
     parser.add_argument("--title-only", action="store_true", help="Rewrite only the existing report title with Gemini.")
+    parser.add_argument("--title-note", help="Additional constraint for a --title-only correction.")
     parser.add_argument("--compact-existing", action="store_true", help="Ask Gemini to compact only the existing integrated sections.")
     parser.add_argument(
         "--compact-episode-prose",
@@ -927,6 +930,8 @@ def main() -> None:
         help="Reuse the saved batch response and ask Gemini only for episode prose that failed the locked ranges.",
     )
     args = parser.parse_args()
+    if args.title_note and not args.title_only:
+        parser.error("--title-note requires --title-only")
     if args.compact_episode_prose:
         compact_episode_prose(
             args.package_dir,
@@ -937,7 +942,7 @@ def main() -> None:
     elif args.compact_existing:
         compact_existing_report(args.package_dir, model=args.model, timeout=args.timeout)
     elif args.title_only:
-        rewrite_title_only(args.package_dir, model=args.model, timeout=args.timeout)
+        rewrite_title_only(args.package_dir, model=args.model, timeout=args.timeout, title_note=args.title_note)
     else:
         assemble(args.package_dir, model=args.model, timeout=args.timeout, synthesis_file=args.synthesis_file)
 

@@ -360,6 +360,7 @@ def generate_chunked(
     only_index: int | None = None,
     start_index: int | None = None,
     failed_only: bool = False,
+    editorial_note: str | None = None,
 ) -> Path:
     evidence_path = package_dir / "transcript-evidence-full.json"
     evidence = _read_json(evidence_path)
@@ -401,6 +402,8 @@ def generate_chunked(
             print(f"generate {index}/{len(episodes)} {episode['episode_title']}")
             try:
                 base_prompt = _episode_prompt(run_id, episode)
+                if editorial_note:
+                    base_prompt += "\n\n本次定向事实边界修订：\n" + editorial_note + "\n"
                 if resume and work_path.exists():
                     brief = _reflow_prose_paragraphs(_normalize_brief_layout(work_path.read_text(encoding="utf-8")))
                     issues = _brief_issues(brief)
@@ -574,9 +577,12 @@ def main() -> None:
     parser.add_argument("--no-resume", action="store_true")
     parser.add_argument("--briefs-only", action="store_true")
     parser.add_argument("--only-index", type=int, help="Generate only one episode brief by manifest index.")
+    parser.add_argument("--editorial-note", help="Additional fact-boundary instruction for a single --only-index retry.")
     parser.add_argument("--start-index", type=int, help="Generate manifest episodes starting at this index.")
     parser.add_argument("--failed-only", action="store_true", help="Generate only missing or quality-failing briefs.")
     args = parser.parse_args()
+    if args.editorial_note and args.only_index is None:
+        parser.error("--editorial-note requires --only-index")
     generate_chunked(
         args.package_dir,
         model=args.model,
@@ -587,6 +593,7 @@ def main() -> None:
         only_index=args.only_index,
         start_index=args.start_index,
         failed_only=args.failed_only,
+        editorial_note=args.editorial_note,
     )
 
 
