@@ -90,11 +90,15 @@ def _zh_transcripts(chinese_dir: Path) -> list[dict[str, object]]:
 def _score(episode: dict[str, object], transcript: dict[str, object]) -> float:
     transcript_meta = episode.get("transcript")
     if isinstance(transcript_meta, dict):
+        episode_has_id = any(transcript_meta.get(key) for key in ("spotify_episode_id", "source_episode_id"))
+        transcript_has_id = any(transcript.get(key) for key in ("spotify_episode_id", "source_episode_id"))
         for identity_key in ("spotify_episode_id", "source_episode_id"):
             episode_id = transcript_meta.get(identity_key)
             transcript_id = transcript.get(identity_key)
             if episode_id and transcript_id:
                 return 1.0 if episode_id == transcript_id else 0.0
+        if episode_has_id and transcript_has_id:
+            return 0.0
     title_score = _similarity(str(episode.get("episode_title") or ""), str(transcript.get("episode_title") or ""))
     podcast_score = _similarity(str(episode.get("podcast_title") or ""), str(transcript.get("podcast_name") or ""))
     return title_score * 0.78 + podcast_score * 0.22

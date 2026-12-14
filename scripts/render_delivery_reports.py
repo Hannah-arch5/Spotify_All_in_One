@@ -609,9 +609,12 @@ def add_report_body(doc: Document, markdown: str) -> None:
             if part_match:
                 current_part_number = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}[part_match.group(1)]
             if seen_part:
-                add_blank_line(doc)
-                add_horizontal_rule(doc)
-                add_blank_line(doc)
+                if current_part_number == 4:
+                    add_blank_line(doc, points=0)
+                else:
+                    add_blank_line(doc)
+                    add_horizontal_rule(doc)
+                    add_blank_line(doc)
             seen_part = True
             seen_episode = False
             in_key_quote = False
@@ -663,6 +666,8 @@ def add_report_body(doc: Document, markdown: str) -> None:
                 if value_body_paragraphs == 1:
                     paragraph.paragraph_format.keep_with_next = True
             previous_body_kind = apply_body_spacing(paragraph, normalized, previous_body_kind)
+            if current_part_number == 3 and previous_body_kind == "body":
+                paragraph.paragraph_format.space_after = Pt(3)
             # Keep the strategic conclusion compact enough to avoid a nearly
             # empty spill page while preserving the normal spacing elsewhere.
             if current_part_number == 5 and previous_body_kind == "body":

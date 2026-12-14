@@ -16,14 +16,21 @@ def verified_source_id(episode: dict[str, object], source_url: str) -> str:
     parsed = urlparse(source_url)
     if parsed.scheme != "https" or parsed.hostname not in {
         "aphid.fireside.fm", "media.xyzcdn.net", "traffic.megaphone.fm", "mgln.ai",
-        "anchor.fm", "prfx.byspotify.com", "dts.podtrac.com",
+        "anchor.fm", "prfx.byspotify.com", "dts.podtrac.com", "podcast.latent.space",
         "afp-920373-injected.calisto.simplecastaudio.com",
     }:
         raise ValueError("Expected a verified official RSS audio URL.")
     if source_url != manifest_url:
         raise ValueError("Audio URL does not match the manifest episode.")
     guid = str(episode.get("guid") or "").strip()
-    if not re.fullmatch(r"[0-9a-fA-F-]{24,36}", guid):
+    youtube_match = re.fullmatch(r"youtube:([A-Za-z0-9_-]{11})", guid)
+    if youtube_match:
+        episode_url = str(episode.get("episode_url") or "")
+        if (parsed.hostname != "podcast.latent.space"
+                or parsed.path != f"/audio/{youtube_match.group(1)}.m4a"
+                or episode_url != f"https://www.youtube.com/watch?v={youtube_match.group(1)}"):
+            raise ValueError("YouTube GUID does not match official audio and episode URLs.")
+    elif not re.fullmatch(r"[0-9a-fA-F-]{24,36}", guid):
         raise ValueError("Official RSS episode needs a stable GUID.")
     return f"rss:{guid}"
 

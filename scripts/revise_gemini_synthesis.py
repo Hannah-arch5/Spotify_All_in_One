@@ -29,8 +29,18 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--repair-fifth", action="store_true")
     parser.add_argument("--compact-fifth", action="store_true")
+    parser.add_argument("--reuse-fifth-file", action="store_true", help="Validate a saved fifth-section response without another Gemini call.")
+    parser.add_argument("--apply-fifth", action="store_true", help="Apply the validated fifth section without changing other report content.")
     parser.add_argument("--repair-first", action="store_true")
+    parser.add_argument("--repair-fourth", action="store_true")
+    parser.add_argument("--support-index", action="append", type=int, help="Episode brief to cite for a targeted fourth-section repair.")
     args = parser.parse_args()
+    if args.apply_fifth and not (args.repair_fifth or args.compact_fifth):
+        parser.error("--apply-fifth requires --repair-fifth or --compact-fifth")
+    if args.reuse_fifth_file and not (args.repair_fifth or args.compact_fifth):
+        parser.error("--reuse-fifth-file requires --repair-fifth or --compact-fifth")
+    if args.repair_fourth and not args.support_index:
+        parser.error("--repair-fourth requires at least one --support-index")
 
     evidence = _read_json(args.package_dir / "transcript-evidence-full.json")
     run_id = str(evidence["run_id"])
@@ -61,6 +71,31 @@ def main() -> None:
         args.report.write_text(revised, encoding="utf-8")
         print(args.report)
         return
+    if args.repair_fourth:
+        fourth = re.search(r"^## 第四部分.*?(?=^## 第五部分)", report, re.DOTALL | re.MULTILINE)
+        if not fourth:
+            raise SystemExit("Report is missing its fourth section.")
+        supporting = "\n\n".join(
+            _compact_brief((chunk_dir / f"{index:02d}-episode-brief.md").read_text(encoding="utf-8"))
+            for index in args.support_index
+        )
+        prompt = "\n".join([
+            "你是本期 Gemini 主编。仅修订并输出第四部分，保留三个跨集机制和原有分析深度；内部小标题只能是独立的加粗行，不得用 ###。",
+            "争议性监管动机、游说效果与政治后果必须明确归因于节目/嘉宾观点或报告推论，并写明尚未独立核验；不得将推测写成已经发生的政策事实。",
+            "不要改动其他部分，不添加证据外的新事实，正文关键判断适度加粗。",
+            "问题：", *[f"- {issue}" for issue in args.issue],
+            "原第四部分：\n" + fourth.group(0),
+            "相关逐集摘要：\n" + supporting,
+        ])
+        response = _generate_text(prompt, model=args.model, max_output_tokens=4096, temperature=0.1, timeout=args.timeout)
+        saved = chunk_dir / "synthesis-fourth-editorial-review.md"
+        saved.write_text(response, encoding="utf-8")
+        match = re.search(r"^## 第四部分.*\Z", response, re.DOTALL | re.MULTILINE)
+        if not match or "### " in match.group(0) or len(re.findall(r"(?m)^\*\*[^*\n]+\*\*$", match.group(0))) < 3:
+            raise SystemExit(f"Gemini fourth section failed structure gate; saved {saved}")
+        args.report.write_text(report[:fourth.start()] + match.group(0).strip() + "\n\n" + report[fourth.end():], encoding="utf-8")
+        print(args.report)
+        return
     integrated = report[:second.start()] + report[second.end():]
     briefs = []
     for episode in evidence["episodes"]:
@@ -83,10 +118,8 @@ def main() -> None:
     ])
     output = chunk_dir / "synthesis-editorial-review.md"
     if args.repair_fifth or args.compact_fifth:
-        candidate = output.read_text(encoding="utf-8")
+        candidate = output.read_text(encoding="utf-8") if output.exists() else integrated
         parts = list(_split_synthesis(candidate))
-        fifth_indices = {1, 2, 4, 5, 7, 8, 9, 10, 11, 14, 15}
-        fifth_briefs = [briefs[index - 1] for index in sorted(fifth_indices)]
         if args.compact_fifth:
             fifth_prompt = "\n".join([
                 "你是本期研报的 Gemini 主编。只压缩下方已由 Gemini 生成的第五部分，不增加任何新事实。只输出第五部分标题与正文。",
@@ -96,6 +129,8 @@ def main() -> None:
                 "现有第五部分：\n" + parts[4],
             ])
         else:
+            fifth_indices = {1, 2, 4, 5, 7, 8, 9, 10, 11, 14, 15}
+            fifth_briefs = [briefs[index - 1] for index in sorted(fifth_indices) if index <= len(briefs)]
             fifth_prompt = "\n".join([
             "你是 Spotify 播客研报的 Gemini 主编。只输出 `## 第五部分：结论与战略意义 (Conclusion and Strategic Implications)` 及正文，不输出其他部分。",
             "把现有第五部分压实成恰好三个综合主题，每个主题用独立一行 `**主题一/二/三：自然小标题**`，每主题严格两个完整自然段，总计1200-1600个汉字。",
@@ -107,19 +142,22 @@ def main() -> None:
             "\n现有第五部分（只保留有来源的机制，不复制冗长措辞）：\n" + parts[4],
             "\n可用逐集精简摘要：\n" + "\n\n---\n\n".join(fifth_briefs),
             ])
-        fifth = _generate_text(
-            fifth_prompt, model=args.model, max_output_tokens=4096,
-            temperature=0.1, timeout=args.timeout,
-        )
-        (chunk_dir / "synthesis-fifth-editorial-review.md").write_text(fifth, encoding="utf-8")
+        fifth_path = chunk_dir / "synthesis-fifth-editorial-review.md"
+        fifth = (fifth_path.read_text(encoding="utf-8") if args.reuse_fifth_file else
+                 _generate_text(fifth_prompt, model=args.model, max_output_tokens=4096,
+                                temperature=0.1, timeout=args.timeout))
+        if not args.reuse_fifth_file:
+            fifth_path.write_text(fifth, encoding="utf-8")
         _, parts[4] = _extract_targeted_section(fifth, "fifth")
+        parts[4] = re.sub(r"(?m)^([^\n*#][^\n]*)\n(?=[^\n*#])", r"\1\n\n", parts[4])
         forbidden = [r"(?:连续|超过|至少).{0,8}(?:季度|个月|百分之|一半)", r"NSA|CIA|密码学合规政策"]
         if any(re.search(pattern, parts[4], re.IGNORECASE) for pattern in forbidden):
             raise SystemExit("Gemini fifth section retained a fixed threshold or unsupported policy premise.")
         themes = re.split(r"(?m)^\*\*主题[一二三][：:][^*\n]+\*\*\s*$", parts[4])[1:]
         if len(themes) != 3 or any(len([p for p in theme.strip().split("\n\n") if p.strip()]) != 2 for theme in themes):
             raise SystemExit("Gemini fifth section does not have two complete paragraphs per theme.")
-        if any(not all(word in theme.split("\n\n", 1)[1] for word in ("资源", "退出", "指标")) for theme in themes):
+        if any(not all(word in theme.split("\n\n", 1)[1] for word in ("退出", "指标"))
+               or not any(word in theme for word in ("资源", "成本", "受限")) for theme in themes):
             raise SystemExit("Gemini fifth section is missing actionable constraints or checks.")
         candidate = "\n\n".join(parts) + "\n"
         output.write_text(candidate, encoding="utf-8")
@@ -132,6 +170,11 @@ def main() -> None:
     issues = _synthesis_issues(_split_synthesis(candidate))
     if issues:
         raise SystemExit(f"Candidate saved at {output}; quality issues: {'; '.join(issues)}")
+    if args.apply_fifth:
+        fifth_match = re.search(r"^## 第五部分.*\Z", report, re.DOTALL | re.MULTILINE)
+        if not fifth_match:
+            raise SystemExit("Report is missing its fifth section.")
+        args.report.write_text(report[:fifth_match.start()] + parts[4].strip() + "\n", encoding="utf-8")
     print(output)
 
 

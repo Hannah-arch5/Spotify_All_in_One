@@ -28,6 +28,17 @@ class OfficialAudioIdentityTests(unittest.TestCase):
         episode = {"audio_url": url, "guid": "603b6366-ed0f-11f1-9e67-e7751a0c5a42"}
         self.assertEqual(verified_source_id(episode, url), "rss:603b6366-ed0f-11f1-9e67-e7751a0c5a42")
 
+    def test_accepts_matching_latent_space_youtube_audio(self) -> None:
+        url = "https://podcast.latent.space/audio/c6005rsvdAg.m4a"
+        episode = {"audio_url": url, "guid": "youtube:c6005rsvdAg", "episode_url": "https://www.youtube.com/watch?v=c6005rsvdAg"}
+        self.assertEqual(verified_source_id(episode, url), "rss:youtube:c6005rsvdAg")
+
+    def test_rejects_mismatched_latent_space_youtube_audio(self) -> None:
+        url = "https://podcast.latent.space/audio/other123456.m4a"
+        episode = {"audio_url": url, "guid": "youtube:c6005rsvdAg", "episode_url": "https://www.youtube.com/watch?v=c6005rsvdAg"}
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            verified_source_id(episode, url)
+
 
 if __name__ == "__main__":
     unittest.main()
