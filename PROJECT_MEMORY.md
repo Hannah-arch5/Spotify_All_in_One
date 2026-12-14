@@ -5,6 +5,13 @@
 
 Updated: 2026-12-14 CST
 
+## 2026-12-14 CST - 261214 Approved And Delivered
+
+- Hannah approved the reviewed 261214 PDF with `可以`. The approved DOCX SHA-256 `ae323fd5cbf21346f5fd8cfc0ba097e915af259a41d6005cba71c3e0a443b5b4` and PDF SHA-256 `21127cb121ed314f993287a860de5723865c9b9e5cec9fb8b096b3debecac82b` matched the staged files; no report content was regenerated during delivery.
+- Zotero `1.Spotify情报汇总` direct PDF item `4553` has `/unread` and `/2612`. Its storage copy `/Users/hannah/Zotero/storage/8SE02BMT/261214-Spotify播客情报研报.pdf` matched the approved PDF SHA-256; SQLite backup `/Users/hannah/Zotero/zotero.sqlite.backup-1797239666` was created first.
+- Google Drive `1.Spotify情报汇总/261214-Spotify播客情报研报.docx` was uploaded and its remote MD5 matched local `915d87b35735bfedc1c18f95d5e1b736`. Discord `#todo` sent the approved PDF once: `notification_sent` id `1797239891897-3337ab49-12a9-4437-a56a-7ad22e912680-discord` at `2026-12-14T09:18:57.160Z`. The managed Discord Studio service was recovered after a stale same-project instance occupied port 3000; no second notification was queued.
+- Post-delivery Downloads import found 0 JSON and left 0 collector files. Archive integrity remained clean at 14/14 original and 14/14 complete Chinese, with 0 missing/duplicate/incomplete/identity conflicts. Private subtitle Drive receipt `data/service_logs/20261214-172019-651801-transcript-drive-backup/receipt.json` verified 13 English and 14 Chinese files by remote size and MD5. Final live RSS audit `data/runs/20261214-172030-785842-late-rss-arrivals-audit.json` had 0 feed failures and 0 unprocessed late arrivals. Only after every gate passed, the 261214 manifest was marked seen for all 14 episodes.
+
 ## 2026-12-14 CST - 261214 Report Ready For Hannah's Review
 
 - The only due M/W/F window since delivered 261211 is **261214**, fixed `2026-12-11T07:00:00Z` to `2026-12-14T07:00:00Z`. `data/runs/20261214-161530-411178-manifest.json` has 14 episodes in `published_at desc` order and zero feed failures. The live prior/current-window late-RSS audit `data/runs/20261214-161833-167108-late-rss-arrivals-audit.json` found zero unprocessed late arrivals and zero feed failures. Expected 1, completed before this run 0, missing 1; this run prepared the one dated review candidate.
