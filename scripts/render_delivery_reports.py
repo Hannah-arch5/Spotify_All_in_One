@@ -442,6 +442,9 @@ def add_horizontal_rule(doc: Document) -> None:
 def add_blank_line(doc: Document, points: float = 7.5) -> None:
     paragraph = doc.add_paragraph()
     paragraph.paragraph_format.space_after = Pt(points)
+    if points == 0:
+        paragraph.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+        paragraph.paragraph_format.line_spacing = Pt(1)
 
 
 def paragraph_text_kind(text: str) -> str:
@@ -610,6 +613,8 @@ def add_report_body(doc: Document, markdown: str) -> None:
                 current_part_number = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5}[part_match.group(1)]
             if seen_part:
                 if current_part_number == 4:
+                    add_blank_line(doc, points=0)
+                elif current_part_number == 5:
                     add_blank_line(doc, points=0)
                 else:
                     add_blank_line(doc)

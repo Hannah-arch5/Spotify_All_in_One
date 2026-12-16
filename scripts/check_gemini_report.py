@@ -283,6 +283,18 @@ def check(report_path: Path, manifest_path: Path, evidence_path: Path | None = N
             )
         )
 
+    integrated_match = re.search(r"(?m)^##\s+第三部分.*\Z", report, re.DOTALL)
+    if integrated_match and re.search(r"(?m)^#{3,6}\s+", integrated_match.group(0)):
+        findings.append(Finding("error", "第三至第五部分的内部小标题必须是独立加粗行，不得使用 Markdown 标题。"))
+
+    fifth_match = re.search(r"(?m)^##\s+第五部分.*\Z", report, re.DOTALL)
+    if fifth_match and re.search(
+        r"(?:必须|至少|超过|不低于|预留|退出条件).{0,16}"
+        r"(?:百分之[零一二三四五六七八九十百千\d]+|\d+(?:\.\d+)?\s*%|[零一二三四五六七八九十百千\d]+\s*(?:个月|季度))",
+        fifth_match.group(0),
+    ):
+        findings.append(Finding("error", "第五部分含固定百分比或期限指令，须核对来源并删除无依据阈值。"))
+
     stray_completion_headings = re.findall(
         r"^#{1,6}\s*第[一二三四五六七八九十]+部分(?:完成|完|结束)\s*$",
         report,

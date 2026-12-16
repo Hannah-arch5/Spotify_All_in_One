@@ -413,25 +413,29 @@ def _repair_synthesis_parts(
             except SystemExit:
                 revision_source = ""
         if section_key == "title_first" and any(issue.startswith("第一部分") for issue in issues):
-            revision_source = f"{title}\n\n{first}"
+            rejected_first = chunk_dir / "synthesis-title_first-rejected.md"
+            revision_source = (
+                rejected_first.read_text(encoding="utf-8")
+                if rejected_first.exists() else f"{title}\n\n{first}"
+            )
         if section_key == "fifth" and any(issue.startswith("第五部分") for issue in issues):
             rejected_fifth = chunk_dir / "synthesis-fifth-rejected.md"
             revision_source = rejected_fifth.read_text(encoding="utf-8") if rejected_fifth.exists() else fifth
         if revision_source:
             limits = {
-                "title_first": "第一行必须是 `# 中文完整总结句 (Natural English Translation)`；第二行必须是 `## 第一部分：摘要 (Summary)`，其后只写摘要，不要输出第二至第五部分。保留原稿有证据支撑的共同判断。标题是一句自然的总结性判断，禁止‘重构’‘重塑’‘范式’‘奇点’‘深度洞察’、冒号、分号和读者指令。第一部分写四个完整自然段，每段约250-280个汉字，正文合计约1050个汉字，连同标题和Markdown标记总长度必须在850-1150字符之间。未经独立核验的争议不能作为标题或事实判断的前提。",
+                "title_first": "第一行必须是 `# 中文完整总结句 (Natural English Translation)`；第二行必须是 `## 第一部分：摘要 (Summary)`，其后只写摘要，不要输出第二至第五部分。保留原稿有证据支撑的共同判断。标题是一句自然的总结性判断，禁止‘重构’‘重塑’‘范式’‘奇点’‘深度洞察’、冒号、分号和读者指令。第一部分只写三个自然段，每段最多260个非空白中文字符，正文合计700-780字；删除重复细节，不要添加新事实。未经独立核验的争议不能作为标题或事实判断的前提。",
                 "third": "保留跨集机制和边界，将本部分连同标题与Markdown标记压缩到1400-2200字符。",
                 "fourth": "保留至少三个跨集二阶机制、相反证据和行动含义，写成三个有具体证据与边界的独立主题，每个主题至少两段；本部分连同标题与Markdown标记写到1300-1600字符，不得短于1100字符。节目预测和动机指控只能明确归属于嘉宾，不得当作事实。",
                 "fifth": "保留原稿有材料支撑的分析，写恰好三个独立主题，标题逐行严格写成**主题一：...**、**主题二：...**、**主题三：...**。每个主题写两段、每段约200-250汉字：先解释跨节目机制和适用边界，再说明负责人、依赖、退出条件和可观察的验证指标。正文总计1200-1600汉字，不得低于1200字。可使用下方同一期已审核分集摘要补足具体依据，不得编造固定时间表、预算或绩效百分比。",
             }
             source_briefs = ""
-            if section_key == "fifth" and len(revision_source) < 1000:
+            if (section_key == "title_first" and len(revision_source) < 850) or (section_key == "fifth" and len(revision_source) < 1000):
                 source_briefs = "\n\n同一期已审核分集摘要（只用于补足有来源的机制）：\n" + "\n\n".join(compact_briefs)
             targeted = _generate_text(
                 "你是播客研报主编。只编辑以下Gemini原稿，不添加本期材料之外的事实。只输出修订后的指定标题和正文，不输出说明、字数统计或其他章节。保留可核查的具体机制、限制和判断，删去重复与空话。输出前逐字符核对长度与格式。\n\n"
                 + limits[section_key] + "\n\n原稿：\n" + revision_source + source_briefs,
                 model=model,
-                max_output_tokens={"title_first": 2048, "third": 2600, "fourth": 2200, "fifth": 4096}[section_key],
+                max_output_tokens={"title_first": 4096, "third": 2600, "fourth": 2200, "fifth": 4096}[section_key],
                 temperature=0.1,
                 timeout=timeout,
             )
@@ -462,6 +466,29 @@ def _repair_synthesis_parts(
                 issue for issue in revision_issues
                 if issue.startswith(label)
             ]
+            if section_key == "title_first" and relevant_issues:
+                for _ in range(2):
+                    targeted = _strip_code_fences(_generate_text(
+                        "只重写以下一级双语主标题和第一部分摘要。保留原稿的有依据判断，"
+                        "参考同一期已审核分集摘要补足缺少的跨节目机制、具体例子和适用边界，"
+                        "不要填充空话或输出其他章节。第一部分正文只写三个自然段，"
+                        "每段最多260个非空白中文字符，总计700-780字。"
+                        "上一稿未通过：" + "；".join(relevant_issues)
+                        + "\n\n上一稿：\n" + targeted + source_briefs,
+                        model=model,
+                        max_output_tokens=4096,
+                        temperature=0.1,
+                        timeout=timeout,
+                    ))
+                    new_title, section = _extract_targeted_section(targeted, section_key)
+                    candidate[0] = new_title or title
+                    candidate[target_index] = section
+                    relevant_issues = [
+                        issue for issue in _synthesis_issues(tuple(candidate))
+                        if issue.startswith(label)
+                    ]
+                    if not relevant_issues:
+                        break
             if relevant_issues:
                 rejected_path.write_text(targeted + "\n", encoding="utf-8")
                 raise SystemExit("Gemini revision failed quality gates: " + "; ".join(relevant_issues))
@@ -882,7 +909,10 @@ def assemble(package_dir: Path, *, model: str, timeout: int, synthesis_file: Pat
     if issues:
         raise SystemExit("Synthesis failed quality gates: " + "; ".join(issues))
     title, first, third, fourth, fifth = parts
-    third = re.sub(r"(?m)^###\s+(.+?)\s*$", r"**\1**", third)
+    third, fourth, fifth = (
+        re.sub(r"(?m)^###\s+(.+?)\s*$", r"**\1**", part)
+        for part in (third, fourth, fifth)
+    )
 
     final_path = ROOT / "reports" / "markdown" / f"{run_id}-gemini-report.md"
     final_path.parent.mkdir(parents=True, exist_ok=True)

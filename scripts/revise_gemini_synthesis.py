@@ -123,10 +123,14 @@ def main() -> None:
         if args.compact_fifth:
             fifth_prompt = "\n".join([
                 "你是本期研报的 Gemini 主编。只压缩下方已由 Gemini 生成的第五部分，不增加任何新事实。只输出第五部分标题与正文。",
-                "保留三个独立加粗主题，每主题严格两段：第一段为跨集证据、机制与边界；第二段为负责人、顺序、资源约束、退出条件、可观察指标。",
-                "总长度（含小标题）控制在1600-1900个汉字，删掉重复形容词、宏大断言和不必要的例子，保持自然连贯，不用列表。",
+                "保留三个独立加粗主题，每主题严格两段：第一段为跨集证据、机制与边界；第二段须逐字包含“资源约束”“退出条件”“验证指标”，并写明负责人、顺序与各自具体内容。",
+                "总长度（含小标题）控制在1200-1600个汉字，删掉重复形容词、宏大断言和不必要的例子，保持自然连贯，不用列表。",
                 "不得添加固定月数、季度、百分比或未经独立核验的政策事实；正文关键判断适度加粗。",
+                "本次必须修复的问题：" + "；".join(args.issue),
                 "现有第五部分：\n" + parts[4],
+                "上一版过短且缺少退出条件，仅可参考其中已删除固定阈值的表述：\n"
+                + (chunk_dir / "synthesis-fifth-editorial-review.md").read_text(encoding="utf-8")
+                if (chunk_dir / "synthesis-fifth-editorial-review.md").exists() else "",
             ])
         else:
             fifth_indices = {1, 2, 4, 5, 7, 8, 9, 10, 11, 14, 15}
@@ -150,7 +154,7 @@ def main() -> None:
             fifth_path.write_text(fifth, encoding="utf-8")
         _, parts[4] = _extract_targeted_section(fifth, "fifth")
         parts[4] = re.sub(r"(?m)^([^\n*#][^\n]*)\n(?=[^\n*#])", r"\1\n\n", parts[4])
-        forbidden = [r"(?:连续|超过|至少).{0,8}(?:季度|个月|百分之|一半)", r"NSA|CIA|密码学合规政策"]
+        forbidden = [r"(?:连续|超过|至少|不低于|高于|低于).{0,8}(?:季度|个月|百分之|%)", r"NSA|CIA|密码学合规政策"]
         if any(re.search(pattern, parts[4], re.IGNORECASE) for pattern in forbidden):
             raise SystemExit("Gemini fifth section retained a fixed threshold or unsupported policy premise.")
         themes = re.split(r"(?m)^\*\*主题[一二三][：:][^*\n]+\*\*\s*$", parts[4])[1:]
