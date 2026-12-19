@@ -3,7 +3,14 @@
 > Global memory: before starting or continuing this project, read `/Users/hannah/Documents/Codex/GLOBAL_MEMORY.md` first.
 
 
-Updated: 2026-12-16 CST
+Updated: 2026-12-19 CST
+
+## 2026-12-19 CST - 261218 Originals Complete; External Transfer Pending
+
+- The latest due M/W/F report is **261218**, fixed window `2026-12-16T07:00:00Z` through `2026-12-18T07:00:00Z`. Two RSS passes had disjoint feed failures; strict same-window merge `data/runs/20261218-185816-746547-manifest.json` covers all 26 enabled feeds with 0 merged feed failures and 16 episodes in `published_at desc` order. Its evidence pack is `data/runs/20261218-185816-746547-evidence-pack.json`, and Gemini input package is `data/gemini_inputs/20261218-185816-746547`.
+- All 16 exact-identity originals are archived: four official RSS VTT, one publisher Markdown, and eleven local Whisper transcriptions of the exact RSS audio. The Comet CDP endpoint was unavailable, so these are not represented as Spotify-native captions. Two truncated audio transfers were caught by the duration gate and resumed; the audio downloader now uses resumable, retried HTTP/1.1 curl. The archive-integrity audit finds original 16/16 with zero missing, duplicate, incomplete or identity issues. Chinese coverage is **0/16**, so the overall audit is not clean and the report is not ready.
+- The 261218 Google Translate-style translation attempt was rejected by the active execution reviewer because this batch requires explicit authorization despite standing workflow consent. No transcript was transmitted to that service, and Gemini was not called. Hannah was asked once to authorize sending these 16 originals for Chinese translation and the 16 originals/evidence to Gemini. Do not route around this rejection; resume those transfers only after batch-specific authorization is received.
+- No 261218 Markdown, DOCX or PDF has been generated or reviewed; no report or subtitle files were uploaded to Zotero, Google Drive or Discord; the manifest was not marked seen. The new strict RSS manifest merge and audio-retry code pass all 120 local tests and `git diff --check`.
 
 ## 2026-12-16 CST - 261216 Approved And Delivered
 

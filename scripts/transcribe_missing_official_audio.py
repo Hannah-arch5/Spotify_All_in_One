@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,10 +41,11 @@ def main() -> None:
         raw = TMP / f"spotify-{manifest['run_id']}-{index}-whisper.json"
         print(f"episode={index} title={episode['episode_title']}", flush=True)
         if not audio.exists():
-            request = Request(audio_url, headers={"User-Agent": "Mozilla/5.0"})
-            with urlopen(request, timeout=180) as source, partial.open("wb") as target:
-                while chunk := source.read(1024 * 1024):
-                    target.write(chunk)
+            subprocess.run(
+                ["curl", "--http1.1", "--location", "--fail", "--silent", "--show-error", "--retry", "8",
+                 "--retry-all-errors", "--continue-at", "-", "--output", str(partial), audio_url],
+                check=True,
+            )
             if partial.stat().st_size < 100_000:
                 raise SystemExit(f"Episode {index}: audio download is too small")
             partial.replace(audio)
