@@ -133,8 +133,7 @@ def main() -> None:
                 if (chunk_dir / "synthesis-fifth-editorial-review.md").exists() else "",
             ])
         else:
-            fifth_indices = {1, 2, 4, 5, 7, 8, 9, 10, 11, 14, 15}
-            fifth_briefs = [briefs[index - 1] for index in sorted(fifth_indices) if index <= len(briefs)]
+            fifth_briefs = briefs
             fifth_prompt = "\n".join([
             "你是 Spotify 播客研报的 Gemini 主编。只输出 `## 第五部分：结论与战略意义 (Conclusion and Strategic Implications)` 及正文，不输出其他部分。",
             "把现有第五部分压实成恰好三个综合主题，每个主题用独立一行 `**主题一/二/三：自然小标题**`，每主题严格两个完整自然段，总计1200-1600个汉字。",
@@ -142,7 +141,7 @@ def main() -> None:
             "正文中的关键判断适度加粗，不能只加粗小标题。每主题不超过约550汉字，避免为了字数重复旧论述。",
             "绝不编造固定月份、季度、预算、成本或绩效阈值；不得把节目援引的 NSA/CIA 密码学叙述写成已实施政策或作为企业行动前提。",
             "公司自述和节目转述必须明确归因，争议内容注明未独立核验；不要添加精简摘要之外的事实。",
-            "三个主题分别聚焦 AI 软件交付、物理世界的研发与供应链、个人及团队的长期执行系统。",
+            "从本期节目中选择最有来源支撑的三个跨集主题，沿用现有第五部分的核心机制；不要套用其他期的预设主题。",
             "\n现有第五部分（只保留有来源的机制，不复制冗长措辞）：\n" + parts[4],
             "\n可用逐集精简摘要：\n" + "\n\n---\n\n".join(fifth_briefs),
             ])

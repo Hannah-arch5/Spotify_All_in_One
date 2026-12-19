@@ -185,8 +185,8 @@ def _normalize_brief_layout(brief: str) -> str:
         "原始标题", "来源与发布者", "原始链接", "Transcript 来源", "核心内容摘要",
         "情报价值点", "关键金句 / 结论", "证据锚点",
     )
-    pattern = re.compile(rf"^([ \t]*)({'|'.join(re.escape(label) for label in labels)})([：:])", re.M)
-    brief = pattern.sub(lambda match: f"{match.group(1)}- {match.group(2)}{match.group(3)}", brief)
+    pattern = re.compile(rf"^[ \t]*(?:-[ \t]*)?({'|'.join(re.escape(label) for label in labels)})([：:])", re.M)
+    brief = pattern.sub(lambda match: f"- {match.group(1)}{match.group(2)}", brief)
     return re.sub(r"(?<=[\u4e00-\u9fff])\n\s*\n(?=[\u4e00-\u9fff])", "", brief)
 
 
@@ -197,11 +197,16 @@ def _standalone_field(markdown: str, label: str) -> str:
     )
     next_field = "|".join(re.escape(name) for name in field_names)
     match = re.search(
-        rf"^[ \t]*(?:-[ \t]*)?{re.escape(label)}[：:]\s*(.*?)(?=^[ \t]*(?:-[ \t]*)?(?:{next_field})[：:]|\Z)",
+        rf"^[ \t]*(?:-[ \t]*)?(?:\*\*)?{re.escape(label)}[：:](?:\*\*)?\s*(.*?)(?=^[ \t]*(?:-[ \t]*)?(?:\*\*)?(?:{next_field})[：:]|\Z)",
         markdown,
         re.M | re.S,
     )
-    return match.group(1).strip() if match else ""
+    if match:
+        return match.group(1).strip()
+    heading = re.match(r"^[ \t]*(?:-[ \t]*)?(?:\*\*)?([^\n：:]{1,30})[：:](?:\*\*)?\s*", markdown)
+    if heading and re.sub(r"(?<=[\u4e00-\u9fff])[A-Za-z](?=[\u4e00-\u9fff])", "", heading.group(1)) == label:
+        return markdown[heading.end():].strip()
+    return ""
 
 
 def _replace_section(brief: str, label: str, next_label: str, content: str) -> str:
@@ -395,6 +400,7 @@ def generate_chunked(
         brief_path = chunk_dir / f"{index:02d}-episode-brief.md"
         meta_path = chunk_dir / f"{index:02d}-episode-brief.json"
         work_path = chunk_dir / f"{index:02d}-episode-brief.work.md"
+        diagnostic_path = chunk_dir / f"{index:02d}-targeted-reply.unparsed.md"
         if resume and brief_path.exists():
             brief = _normalize_brief_layout(brief_path.read_text(encoding="utf-8"))
             print(f"resume {index}/{len(episodes)} {brief_path}")
@@ -408,6 +414,16 @@ def generate_chunked(
                     brief = _reflow_prose_paragraphs(_normalize_brief_layout(work_path.read_text(encoding="utf-8")))
                     issues = _brief_issues(brief)
                     print(f"resume targeted repair {index}: {'; '.join(issues)}")
+                    if diagnostic_path.exists():
+                        labels = [label for label in ("核心内容摘要", "情报价值点") if any(issue.startswith(label) for issue in issues)]
+                        if len(labels) == 1:
+                            label = labels[0]
+                            replacement = _standalone_field(diagnostic_path.read_text(encoding="utf-8"), label)
+                            if replacement:
+                                next_label = "情报价值点" if label == "核心内容摘要" else "关键金句 / 结论"
+                                candidate = _reflow_prose_paragraphs(_replace_section(brief, label, next_label, replacement))
+                                if not _brief_issues(candidate):
+                                    brief, issues = candidate, []
                 else:
                     brief = ""
                     issues = []
@@ -472,12 +488,20 @@ def generate_chunked(
                         timeout=timeout,
                     )
                     if targeted_prose_retry:
+                        missing_fields = []
                         for label in prose_fields:
                             replacement = _standalone_field(response, label)
                             if not replacement:
+                                missing_fields.append(label)
                                 continue
                             next_label = "情报价值点" if label == "核心内容摘要" else "关键金句 / 结论"
                             brief = _replace_section(brief, label, next_label, replacement)
+                        if missing_fields:
+                            diagnostic_path.write_text(response + "\n", encoding="utf-8")
+                            raise RuntimeError(
+                                f"Episode {index} targeted reply omitted fields {missing_fields}; "
+                                f"inspect {diagnostic_path} before retrying"
+                            )
                     else:
                         brief = response
                     brief = _reflow_prose_paragraphs(_drop_low_value_anchors(_normalize_brief_layout(brief)))
@@ -507,6 +531,7 @@ def generate_chunked(
                 raise SystemExit(f"Quota exhausted after {len(briefs)} completed episodes. Resume later.") from exc
             brief_path.write_text(brief + "\n", encoding="utf-8")
             work_path.unlink(missing_ok=True)
+            diagnostic_path.unlink(missing_ok=True)
             _write_json(
                 meta_path,
                 {

@@ -25,8 +25,15 @@ class GeminiBriefLayoutTests(unittest.TestCase):
         self.assertEqual(_section(normalized, "核心内容摘要", "情报价值点"), "社会群体。")
         self.assertEqual(_section(normalized, "情报价值点", "关键金句 / 结论"), "有价值。")
 
+    def test_flattens_indented_field_labels(self) -> None:
+        brief = "- 核心内容摘要：摘要。\n  - 情报价值点：价值。\n  - 关键金句 / 结论：\n"
+        normalized = _normalize_brief_layout(brief)
+        self.assertEqual(_section(normalized, "情报价值点", "关键金句 / 结论"), "价值。")
+
     def test_targeted_field_accepts_optional_bullet(self) -> None:
         self.assertEqual(_standalone_field("情报价值点：两段内容。", "情报价值点"), "两段内容。")
+        self.assertEqual(_standalone_field("- **情报价值点：** 两段内容。", "情报价值点"), "两段内容。")
+        self.assertEqual(_standalone_field("- 情G报价值点：两段内容。", "情报价值点"), "两段内容。")
 
     def test_targeted_field_preserves_colon_led_prose(self) -> None:
         response = "- 情报价值点：对于企业：先核对真实证据。\n\n例如：再比较实际约束。\n- 核心内容摘要：其他字段。"
