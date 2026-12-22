@@ -3,7 +3,14 @@
 > Global memory: before starting or continuing this project, read `/Users/hannah/Documents/Codex/GLOBAL_MEMORY.md` first.
 
 
-Updated: 2026-12-20 CST
+Updated: 2026-12-23 CST
+
+## 2026-12-23 CST - 261218 Approved And Delivered; 261221 Intake In Progress
+
+- Hannah approved the exact reviewed 261218 PDF with `ok`, then asked to complete delivery and produce the next report. The approved DOCX SHA-256 remained `dda2b89089e0ff4714e99622aa4fde84a28f3780d4bb13f3284fe16cca495a88`, PDF SHA-256 `602e9163c49d307fce0af67238180ac418059ac8e46e7e0a2dd9f50127f30885`; staged files matched. Zotero `1.Spotify情报汇总` direct PDF item `4556` has `/unread` and `/2612`; storage PDF `/Users/hannah/Zotero/storage/GP8XPTZA/261218-Spotify播客情报研报.pdf` matched the reviewed SHA-256. Database backup `/Users/hannah/Zotero/zotero.sqlite.backup-1797964678` preceded the write, and Zotero was reopened.
+- Google Drive `1.Spotify情报汇总/261218-Spotify播客情报研报.docx` was uploaded; remote and local MD5 both `828714a89b3612238cb9721c1a1ac7e8`. Discord Studio sent the approved PDF to `#todo` exactly once; `notification_sent` id `1797964816275-ccc944f6-8b35-45ab-8c1b-422e39f4aae5-discord` at `2026-12-22T18:40:23.687Z`. An existing live Discord Studio server handled the queue despite its redundant LaunchAgent reporting `EADDRINUSE` on port 3000; do not infer a delivery failure from that inactive duplicate agent.
+- Post-delivery Downloads import found 0 JSON and left 0 collector files. Archive integrity remained clean at 16/16 exact originals and 16/16 complete Chinese, with 0 missing, duplicate, incomplete or identity conflicts. Private subtitle Drive receipt `data/service_logs/20261223-024202-104356-transcript-drive-backup/receipt.json` reverified all 16 English originals and 16 Chinese files remotely by size and MD5. Final live RSS audit `data/runs/20261223-024121-753691-late-rss-arrivals-audit.json` covered 261216 and 261218 with 0 feed failures and 0 late/unprocessed episodes. Only after these gates passed was the 261218 manifest marked seen for all 16 episodes.
+- The next due fixed window is **261221**, `2026-12-18T07:00:00Z` through `2026-12-21T07:00:00Z`; 261223 is not due until 2026-12-23 15:00 CST. Manifest `data/runs/20261223-024217-967137-manifest.json` has 14 episodes in `published_at desc` order, 26 enabled feeds covered, and 0 feed failures. Initial dry run found 14 missing originals. Official originals have since been imported for indices 1 and 13 (publisher VTT), 4 (Lex official transcript), and 7 and 11 (AI Daily Brief dated Markdown). The remaining indices 2, 3, 5, 6, 8, 9, 10, 12 and 14 are in an exact-RSS-audio local transcription job. Comet CDP port 9223 is unavailable, so do not label these sources as Spotify-native captions. No 261221 Gemini call, Chinese subtitle backup, report PDF/DOCX, report upload, or mark-seen has occurred yet.
 
 ## 2026-12-20 CST - 261218 Report Ready For Hannah's Review
 
