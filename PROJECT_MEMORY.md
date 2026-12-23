@@ -3,7 +3,14 @@
 > Global memory: before starting or continuing this project, read `/Users/hannah/Documents/Codex/GLOBAL_MEMORY.md` first.
 
 
-Updated: 2026-12-23 CST
+Updated: 2026-12-24 CST
+
+## 2026-12-24 CST - 261221 Approved And Delivered; 261223 External Generation Pending
+
+- Hannah answered `ok` after receiving the reviewed 261221 PDF; this was treated as approval of that exact report, not as permission to export 261223 transcripts. The approved title is `产业界正从抽象预期转向直面成本与合规约束 (Industry Shifts From Abstract Expectations to Confronting Cost and Compliance Constraints)`. Final DOCX SHA-256 `13d17025393bd6d4866eb594fc95dd3ded0a39d97860fc3d36be9bd8c8a851c0` and PDF SHA-256 `1cff8e25833c83b974fe4e905525db09e4eca006d75c1c69c7c77dcecc73feea` matched their staged delivery copies. Content review passed with 0 errors/warnings; DOCX/PDF format audit passed with 5 parts, 14 episode headings, original quotes plus italic translations, and no heading-orphan issues.
+- Zotero `1.Spotify情报汇总` direct PDF item `4557` was created after DB backup `/Users/hannah/Zotero/zotero.sqlite.backup-1798043872`. Its stored file `/Users/hannah/Zotero/storage/1UIDJ9LL/261221-Spotify播客情报研报.pdf` matches the approved PDF SHA-256; `/unread` and `/2612` tags were verified. Zotero was reopened normally. Google Drive `1.Spotify情报汇总/261221-Spotify播客情报研报.docx` remote and local MD5 both equal `365d93c0932a1fc5c1a1c76b325974a8`. Discord Studio sent the approved PDF to `#todo` exactly once: queue id `1798043975615-71c4a874-6458-4334-b6ba-4d4ff807b027-discord`, `notification_sent` at `2026-12-23T16:42:24.882Z`. The old Studio process had failed login during a network outage and did not reconnect; a graceful process stop let its existing watchdog restart and consume the same queued item without requeueing.
+- Downloads import removed 0 already-archived JSONs, with 0 JSON remaining in `Spotify Transcript Collector`. Strict archive integrity after delivery remained original 14/14 and complete Chinese 14/14, with 0 missing, duplicates, incomplete or identity conflicts. Subtitle Drive receipt `data/service_logs/20261223-031159-317392-transcript-drive-backup/receipt.json` remains verified for 13 English originals and 14 Chinese files. Final current-RSS audit `data/runs/20261224-004524-857788-late-rss-arrivals-audit.json` had 0 feed failures and 0 late/unprocessed episodes across 261218 and 261221. Only after all delivery gates passed was 261221 marked seen 14/14.
+- Next report **261223 is not complete**: exact original transcripts are archived 12/12, Chinese archive only 1/12 (the Chinese-original episode copied locally), and its Gemini package is ready. Auto-review rejected the 261223 external translation because earlier batch-specific approval did not cover this batch. Do not infer 261223 external authorization from Hannah's `ok` for the 261221 PDF; wait for explicit 261223 Google Translate-style and Gemini permission. No 261223 report has been generated or uploaded, and its manifest remains unseen.
 
 ## 2026-12-23 CST - 261221 Review Ready; 261223 Original Collection In Progress
 
