@@ -55,8 +55,10 @@ def normalize_segments(
             continue
         start = float(row.get("start") or 0.0)
         end = float(row.get("end") or start)
-        if start < previous_start or end < start:
+        if start < previous_start - 0.25 or end < start - 0.25:
             raise ValueError("Whisper segment timestamps are not monotonic.")
+        start = max(start, previous_start)
+        end = max(end, start)
         if trim_after_seconds is not None and start >= trim_after_seconds:
             break
         if trim_after_seconds is not None and end > trim_after_seconds:

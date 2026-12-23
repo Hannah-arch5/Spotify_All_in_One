@@ -20,6 +20,21 @@ class XiaoyuzhouWhisperImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "below 95%"):
             normalize_segments(payload, 1000)
 
+    def test_clamps_subsecond_whisper_timestamp_jitter_only(self):
+        payload = {"segments": [
+            {"start": index * 2.0, "end": index * 2.0 + 1.0, "text": "complete source words " * 3}
+            for index in range(20)
+        ]}
+        payload["segments"][10]["end"] = payload["segments"][10]["start"] - 0.12
+        payload["segments"][11]["start"] = payload["segments"][10]["start"] - 0.12
+        segments = normalize_segments(payload, 40)
+        self.assertEqual(segments[10]["end"], segments[10]["start"])
+        self.assertEqual(segments[11]["start"], segments[10]["start"])
+        self.assertEqual(segments[11]["text"], payload["segments"][11]["text"].strip())
+        payload["segments"][11]["start"] = payload["segments"][10]["start"] - 1
+        with self.assertRaisesRegex(ValueError, "not monotonic"):
+            normalize_segments(payload, 40)
+
     def test_explicit_tail_trim_preserves_duration_gate(self):
         payload = {"segments": [
             {"start": index * 49, "end": (index + 1) * 49, "text": "完整内容" * 10}
