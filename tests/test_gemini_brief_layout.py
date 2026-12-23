@@ -6,9 +6,22 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from generate_chunked_gemini_report import _minute_retry_delay, _normalize_brief_layout, _reflow_prose_paragraphs, _section, _standalone_field
+from assemble_gemini_report_from_briefs import _normalize_brief
 
 
 class GeminiBriefLayoutTests(unittest.TestCase):
+    def test_italic_source_quote_is_restored_to_upright(self) -> None:
+        brief = (
+            "#### 情报 4：标题\n"
+            "- 关键金句 / 结论：\n"
+            "  *This is a meaningful original quote.*\n"
+            "  *这是一句有意义的原文。*\n"
+            "- 证据锚点：\n"
+            "  - [1:00] This is a meaningful original quote.\n"
+        )
+        normalized = _normalize_brief(brief, {"index": 4, "episode_title": "Source title", "podcast_title": "Show"})
+        self.assertIn("  - This is a meaningful original quote.\n    *这是一句有意义的原文。*", normalized)
+
     def test_only_short_per_minute_quota_retries(self) -> None:
         minute = {"error": {"details": [
             {"violations": [{"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]},
@@ -29,6 +42,12 @@ class GeminiBriefLayoutTests(unittest.TestCase):
         brief = "- 核心内容摘要：摘要。\n  - 情报价值点：价值。\n  - 关键金句 / 结论：\n"
         normalized = _normalize_brief_layout(brief)
         self.assertEqual(_section(normalized, "情报价值点", "关键金句 / 结论"), "价值。")
+
+    def test_recovers_abbreviated_key_quote_label(self) -> None:
+        brief = "- 情报价值点：价值。\n- 关键金/结论：\n  - Source quote.\n"
+        normalized = _normalize_brief_layout(brief)
+        self.assertEqual(_section(normalized, "情报价值点", "关键金句 / 结论"), "价值。")
+        self.assertIn("- 关键金句 / 结论：", normalized)
 
     def test_targeted_field_accepts_optional_bullet(self) -> None:
         self.assertEqual(_standalone_field("情报价值点：两段内容。", "情报价值点"), "两段内容。")

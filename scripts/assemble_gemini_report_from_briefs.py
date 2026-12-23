@@ -116,6 +116,16 @@ def _normalize_brief(brief: str, episode: dict) -> str:
         quote_part, evidence_part = brief.split("\n- 证据锚点：", 1)
         if "- 关键金句 / 结论：" in quote_part:
             quote_head, quote_body = quote_part.split("- 关键金句 / 结论：", 1)
+            quote_body = re.sub(
+                r"(?m)^[ \t]*\*([^*\n]+)\*[ \t]*\n[ \t]*\*([^*\n]+)\*[ \t]*$",
+                lambda match: (
+                    f"  - {match.group(1)}\n    *{match.group(2)}*"
+                    if len(re.findall(r"[\u4e00-\u9fff]", match.group(1)))
+                    < len(re.findall(r"[\u4e00-\u9fff]", match.group(2)))
+                    else match.group(0)
+                ),
+                quote_body,
+            )
             formatted_lines = []
             pending_source_language = None
             for line in quote_body.splitlines(keepends=True):

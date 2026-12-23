@@ -181,6 +181,11 @@ def _section(brief: str, label: str, next_label: str) -> str:
 
 
 def _normalize_brief_layout(brief: str) -> str:
+    brief = re.sub(
+        r"(?m)^([ \t]*(?:-[ \t]*)?)关键金\s*/\s*结论[：:]",
+        r"\1关键金句 / 结论：",
+        brief,
+    )
     labels = (
         "原始标题", "来源与发布者", "原始链接", "Transcript 来源", "核心内容摘要",
         "情报价值点", "关键金句 / 结论", "证据锚点",
