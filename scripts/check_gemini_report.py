@@ -237,10 +237,20 @@ def _evidence_translation_findings(section: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
     for index in range(start, len(lines)):
         match = EVIDENCE_ANCHOR_RE.match(lines[index].strip())
-        if not match or len(re.findall(r"[A-Za-z][A-Za-z']+", match.group(1))) < 4:
+        if not match:
             continue
         body = match.group(1)
         if len(re.findall(r"[\u4e00-\u9fff]", body)) > len(re.findall(r"[A-Za-z][A-Za-z']+", body)):
+            next_index = index + 1
+            while next_index < len(lines) and not lines[next_index].strip():
+                next_index += 1
+            translation = lines[next_index] if next_index < len(lines) else ""
+            if ITALIC_TRANSLATION_RE.match(translation) and len(re.findall(r"[A-Za-z][A-Za-z']+", translation)) >= 4:
+                findings.append(
+                    Finding("error", f"情报 {section['number']} 的中文原文证据锚点不应重复附英文译文。")
+                )
+            continue
+        if len(re.findall(r"[A-Za-z][A-Za-z']+", body)) < 4:
             continue
         next_index = index + 1
         while next_index < len(lines) and not lines[next_index].strip():

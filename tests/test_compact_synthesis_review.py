@@ -43,6 +43,8 @@ earnestness）不应断开。
     def test_chinese_source_with_english_terms_needs_no_duplicate_translation(self):
         section = {'number': 1, 'body': '- 证据锚点：\n  - [10:10] 但是它的 computer use 功能可以直接根据简单的 prompt 完成操作，这仍然需要确认执行结果。'}
         self.assertEqual([], _evidence_translation_findings(section))
+        section['body'] += '\n    *The computer use feature can perform actions from a simple prompt.*'
+        self.assertEqual(1, len(_evidence_translation_findings(section)))
 
     def test_english_source_still_requires_italic_translation(self):
         section = {'number': 1, 'body': '- 证据锚点：\n  - [1:00] You cannot automate a process that does not exist.'}

@@ -480,6 +480,8 @@ def generate_chunked(
                                 + "\n\n同集已有证据锚点（仅供事实核对）：\n"
                                 + brief.split("- 证据锚点：", 1)[-1][:4000]
                             )
+                        if editorial_note:
+                            quality_prompt += "\n\n本次定向修订要求：\n" + editorial_note
                     elif issues:
                         quality_prompt += (
                             "\n\n上一版未通过下列硬性质量门槛。请从原 transcript 重新生成完整 brief，"
