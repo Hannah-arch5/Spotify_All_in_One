@@ -3,7 +3,13 @@
 > Global memory: before starting or continuing this project, read `/Users/hannah/Documents/Codex/GLOBAL_MEMORY.md` first.
 
 
-Updated: 2026-12-24 CST
+Updated: 2026-12-25 CST
+
+## 2026-12-25 CST - 261223 Ready Locally, External Approval Still Blocking Generation
+
+- As of 2026-12-25 00:39 CST, 261225 has not reached its scheduled 15:00 CST cutoff. Since the delivered 261221 checkpoint, the expected report count is 1: completed 0, missing/pending 1 (`261223`). Do not combine it with 261225 or date it by the request time. The 261223 manifest `data/runs/20261223-233115-744225-manifest.json` remains unseen and has 12 episodes sorted by publication time.
+- Rechecked `data/runs/20261223-233115-744225-evidence-pack.json`: exact originals 12/12 with zero missing, duplicate or incomplete identities; Chinese archive 1/12 (the Chinese-original episode), with 11 English-source Chinese archives still missing. The 261223 Gemini package is already built, but no Gemini report has been generated. Live RSS audit `data/runs/20261225-004204-368457-late-rss-arrivals-audit.json` covered 261221 and 261223, with 0 feed failures and 0 late/unprocessed episodes. Downloads collector has 0 JSON.
+- A prior 261223 external translation request was explicitly rejected by auto-review because earlier batch-specific approvals did not authorize this batch. Hannah was again asked to explicitly authorize sending 261223 originals to the Google Translate-style service and originals/evidence to Gemini. The skill invocation alone was not treated as that approval; no external transcript/evidence transfer was attempted in this continuation. Once authorization is supplied and accepted by the tool, resume the 11 Chinese backfills and Gemini generation from the existing package, then provide the finished PDF for review before any report upload or mark-seen.
 
 ## 2026-12-24 CST - 261221 Approved And Delivered; 261223 External Generation Pending
 
