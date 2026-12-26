@@ -198,7 +198,19 @@ Report Date: 2026-11-11
         issues = _synthesis_issues(parts)
         self.assertTrue(any('独立主题仅' in issue for issue in issues))
         self.assertTrue(any('统一未来时间表' in issue for issue in issues))
-        self.assertTrue(any('固定预算或绩效百分比' in issue for issue in issues))
+        self.assertTrue(any('固定预算、绩效阈值或期限指令' in issue for issue in issues))
+
+    def test_fifth_section_rejects_unattributed_exit_thresholds(self):
+        parts = (
+            '# AI 协作能力决定经济价值兑现速度 (AI Coordination Determines Value Realization)',
+            '## 第一部分：摘要 (Summary)\n\n' + '甲' * 700,
+            '## 第三部分：跨节目专题分析 (Cross-Episode Thematic Analysis)\n\n' + '甲' * 1500,
+            '## 第四部分：第二层思维 (Second-Order Thinking)\n\n' + '甲' * 1000,
+            '## 第五部分：结论与战略意义 (Conclusion and Strategic Implications)\n\n'
+            + '**主题一：测试**\n\n至少有30%的任务可替代。'
+            + '甲' * 1050,
+        )
+        self.assertTrue(any('期限指令' in issue for issue in _synthesis_issues(parts)))
 
     def test_fifth_section_accepts_three_complete_bounded_themes(self):
         fifth = '## 第五部分：结论与战略意义 (Conclusion and Strategic Implications)\n\n'

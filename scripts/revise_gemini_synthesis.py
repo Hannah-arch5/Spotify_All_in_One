@@ -28,6 +28,7 @@ def main() -> None:
     parser.add_argument("--model", default="gemini-2.5-flash")
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--repair-fifth", action="store_true")
+    parser.add_argument("--rebuild-fifth-from-briefs", action="store_true")
     parser.add_argument("--compact-fifth", action="store_true")
     parser.add_argument("--reuse-fifth-file", action="store_true", help="Validate a saved fifth-section response without another Gemini call.")
     parser.add_argument("--apply-fifth", action="store_true", help="Apply the validated fifth section without changing other report content.")
@@ -41,6 +42,8 @@ def main() -> None:
         parser.error("--reuse-fifth-file requires --repair-fifth or --compact-fifth")
     if args.repair_fourth and not args.support_index:
         parser.error("--repair-fourth requires at least one --support-index")
+    if args.rebuild_fifth_from_briefs and not args.repair_fifth:
+        parser.error("--rebuild-fifth-from-briefs requires --repair-fifth")
 
     evidence = _read_json(args.package_dir / "transcript-evidence-full.json")
     run_id = str(evidence["run_id"])
@@ -118,7 +121,7 @@ def main() -> None:
     ])
     output = chunk_dir / "synthesis-editorial-review.md"
     if args.repair_fifth or args.compact_fifth:
-        candidate = output.read_text(encoding="utf-8") if output.exists() else integrated
+        candidate = integrated
         parts = list(_split_synthesis(candidate))
         if args.compact_fifth:
             fifth_prompt = "\n".join([
@@ -136,13 +139,16 @@ def main() -> None:
             fifth_briefs = briefs
             fifth_prompt = "\n".join([
             "你是 Spotify 播客研报的 Gemini 主编。只输出 `## 第五部分：结论与战略意义 (Conclusion and Strategic Implications)` 及正文，不输出其他部分。",
-            "把现有第五部分压实成恰好三个综合主题，每个主题用独立一行 `**主题一/二/三：自然小标题**`，每主题严格两个完整自然段，总计1200-1600个汉字。",
+            "把现有第五部分压实成恰好三个综合主题，每个主题用独立一行 `**主题一/二/三：自然小标题**`，每主题严格两个完整自然段，总计1200-1450个汉字。",
             "每个主题第一段说明两集以上的具体证据、跨集机制和适用边界；第二段必须明确负责人、行动先后顺序、资源约束、退出条件、至少一个可观察的验证指标。写成连贯正文，禁止项目符号清单。",
             "正文中的关键判断适度加粗，不能只加粗小标题。每主题不超过约550汉字，避免为了字数重复旧论述。",
             "绝不编造固定月份、季度、预算、成本或绩效阈值；不得把节目援引的 NSA/CIA 密码学叙述写成已实施政策或作为企业行动前提。",
             "公司自述和节目转述必须明确归因，争议内容注明未独立核验；不要添加精简摘要之外的事实。",
+            "不要声称传统审查已彻底饱和、闭源厂商有无限定价权、开源迁移不可避免，或将节目观点推广为全社会因果定律；不使用百万级样本、连续数月、心理危机发生率等没有基数的指标。",
             "从本期节目中选择最有来源支撑的三个跨集主题，沿用现有第五部分的核心机制；不要套用其他期的预设主题。",
-            "\n现有第五部分（只保留有来源的机制，不复制冗长措辞）：\n" + parts[4],
+            ("\n现有第五部分已被质量检查拒收，不要参考或复用其措辞、数字或主题结构。\n"
+             if args.rebuild_fifth_from_briefs else
+             "\n现有第五部分（只保留有来源的机制，不复制冗长措辞）：\n" + parts[4]),
             "\n可用逐集精简摘要：\n" + "\n\n---\n\n".join(fifth_briefs),
             ])
         fifth_path = chunk_dir / "synthesis-fifth-editorial-review.md"
