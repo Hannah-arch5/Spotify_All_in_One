@@ -185,6 +185,11 @@ def _delivery_stem(markdown_path: Path) -> str:
     return f"{short}-Spotify播客情报研报"
 
 
+def _tags_for_report(delivery_stem: str, requested: list[str] | None) -> list[str]:
+    return [tag if tag.startswith("/") else f"/{tag}" for tag in
+            (requested or ["/unread", f"/{delivery_stem[:4]}"])]
+
+
 def _old_delivery_stem(markdown_path: Path) -> str:
     run_id = markdown_path.stem.replace("-gemini-report", "")
     short = datetime.strptime(run_id[:8], "%Y%m%d").strftime("%y%m%d")
@@ -317,7 +322,6 @@ def main() -> None:
     parser.add_argument("--replace-existing", action="store_true")
     parser.add_argument("--remove-legacy-report-items", action="store_true")
     args = parser.parse_args()
-    tags = [tag if tag.startswith("/") else f"/{tag}" for tag in (args.tag or ["/unread", "/2605"])]
 
     if args.backup:
         backup_path = args.db.with_suffix(f".sqlite.backup-{int(time.time())}")
@@ -348,6 +352,7 @@ def main() -> None:
         for markdown_path in args.reports:
             if not markdown_path.exists():
                 raise SystemExit(f"Missing Markdown report: {markdown_path}")
+            tags = _tags_for_report(_delivery_stem(markdown_path), args.tag)
             run_id = markdown_path.stem.replace("-gemini-report", "")
             if args.direct_pdf:
                 pdf_path = ROOT / "reports" / "pdf" / f"{_delivery_stem(markdown_path)}.pdf"

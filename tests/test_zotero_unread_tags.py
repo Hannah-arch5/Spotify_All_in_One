@@ -5,10 +5,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from audit_zotero_report_tags import report_tag_inventory, repair_missing_unread
-from archive_reports_to_zotero import archive_pdf_direct
+from archive_reports_to_zotero import _tags_for_report, archive_pdf_direct
 
 
 class ZoteroUnreadTests(unittest.TestCase):
+    def test_default_month_tag_uses_scheduled_report_date(self):
+        self.assertEqual(['/unread', '/2612'], _tags_for_report('261225-Spotify播客情报研报', None))
+        self.assertEqual(['/read'], _tags_for_report('261225-Spotify播客情报研报', ['read']))
+
     def setUp(self):
         self.db = sqlite3.connect(':memory:')
         self.db.executescript('''
