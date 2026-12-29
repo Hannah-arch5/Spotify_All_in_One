@@ -196,6 +196,7 @@ def _normalize_brief_layout(brief: str) -> str:
 
 
 def _standalone_field(markdown: str, label: str) -> str:
+    markdown = re.sub(r"(?m)^([ \t]*(?:-[ \t]*)?)核心内容\s*\n\s*摘要([：:])", r"\1核心内容摘要\2", markdown)
     field_names = (
         "原始标题", "来源与发布者", "原始链接", "Transcript 来源", "核心内容摘要",
         "情报价值点", "关键金句 / 结论", "证据锚点",
@@ -479,6 +480,8 @@ def generate_chunked(
                                 + _section(brief, "核心内容摘要", "情报价值点")
                                 + "\n\n同集已有证据锚点（仅供事实核对）：\n"
                                 + brief.split("- 证据锚点：", 1)[-1][:4000]
+                                + "\n\n同集原始 transcript 节选（可据此补充具体事实、机制和例子，不得脑补）：\n"
+                                + str((episode.get("transcript") or {}).get("plain_text") or "")[:16000]
                             )
                         if editorial_note:
                             quality_prompt += "\n\n本次定向修订要求：\n" + editorial_note

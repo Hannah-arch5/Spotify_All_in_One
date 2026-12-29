@@ -53,6 +53,7 @@ class GeminiBriefLayoutTests(unittest.TestCase):
         self.assertEqual(_standalone_field("情报价值点：两段内容。", "情报价值点"), "两段内容。")
         self.assertEqual(_standalone_field("- **情报价值点：** 两段内容。", "情报价值点"), "两段内容。")
         self.assertEqual(_standalone_field("- 情G报价值点：两段内容。", "情报价值点"), "两段内容。")
+        self.assertEqual(_standalone_field("- 核心内容\n\n摘要：完整内容。", "核心内容摘要"), "完整内容。")
 
     def test_targeted_field_preserves_colon_led_prose(self) -> None:
         response = "- 情报价值点：对于企业：先核对真实证据。\n\n例如：再比较实际约束。\n- 核心内容摘要：其他字段。"

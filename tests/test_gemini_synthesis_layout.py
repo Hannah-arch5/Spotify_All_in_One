@@ -49,6 +49,13 @@ class TargetedSynthesisTests(unittest.TestCase):
         issues = _synthesis_issues((title, "a" * 700, "a" * 1500, "a" * 1000, "a" * 1200))
         self.assertTrue(any("主标题缺少括号内英文翻译" in issue for issue in issues))
 
+    def test_summary_gate_rejects_prescriptive_title_and_placeholder_theme(self) -> None:
+        title = "# 唯有保持冗余才能降低风险 (Only redundancy reduces risk)"
+        fifth = "## 第五部分\n**主题一：...**\n" + "a" * 1200 + "。"
+        issues = _synthesis_issues((title, "a" * 700, "a" * 1500, "a" * 1000, fifth))
+        self.assertTrue(any("行动指令" in issue for issue in issues))
+        self.assertTrue(any("省略号占位符" in issue for issue in issues))
+
     def test_restores_evidence_label_without_invented_timestamps(self) -> None:
         brief = "#### 情报 1：主题\n- 关键金句 / 结论：\n  - 原句。\n  - *Translation.*\n- 证据锚点：\n  - [1:42] 证据。"
         episode = {"episode_title": "原题", "transcript": {"segments": [{"timestamp": "unknown", "text": "证据。"}]}}

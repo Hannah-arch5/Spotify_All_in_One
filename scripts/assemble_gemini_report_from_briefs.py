@@ -300,6 +300,8 @@ def _synthesis_issues(parts: tuple[str, str, str, str, str]) -> list[str]:
     fifth_theme_count = len(re.findall(r"(?m)^\*\*主题(?:[一二三四五六]+|\d+)[：:][^*\n]+\*\*\s*$", fifth))
     if fifth_theme_count < 3:
         issues.append(f"第五部分独立主题仅 {fifth_theme_count} 个，至少需要 3 个")
+    if re.search(r"(?m)^\*\*主题(?:[一二三四五六]+|\d+)[：:]\s*(?:\.{3}|…+)\s*\*\*$", fifth):
+        issues.append("第五部分主题标题仍是省略号占位符")
     if re.search(r"未来\s*\d+\s*[–—-]\s*\d+\s*(?:个?月|年)", fifth):
         issues.append("第五部分包含无材料依据的统一未来时间表")
     if re.search(
@@ -551,7 +553,7 @@ def _title_issues(title: str) -> list[str]:
     chinese_title = title.split("(", 1)[0]
     if "：" in chinese_title or ":" in chinese_title:
         issues.append("主标题使用冒号拼接概念")
-    if re.search(r"(?:开发者|企业|组织|决策者|投资者)(?:应|必须|需要)", chinese_title):
+    if "唯有" in chinese_title or re.search(r"(?:开发者|企业|组织|决策者|投资者)(?:应|必须|需要)", chinese_title):
         issues.append("主标题写成了面向读者的行动指令")
     if not re.search(r"\([A-Za-z][^()\n]{8,}\)\s*$", title):
         issues.append("主标题缺少括号内英文翻译")
