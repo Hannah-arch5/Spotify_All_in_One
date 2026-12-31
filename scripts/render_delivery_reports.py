@@ -602,9 +602,13 @@ def add_report_body(doc: Document, markdown: str) -> None:
     previous_body_kind: str | None = None
     previous_paragraph = None
     value_body_paragraphs = -1
+    pending_page_break = False
     for line in report_body_lines(markdown):
         role, text = paragraph_role(line)
         if role == "blank":
+            continue
+        if role == "pagebreak":
+            pending_page_break = True
             continue
 
         if role == "h2":
@@ -652,6 +656,9 @@ def add_report_body(doc: Document, markdown: str) -> None:
             italic=is_translation_line(line),
             allow_leading_subtitle_bold=role == "body" and current_part_number >= 3,
         )
+        if paragraph is not None and pending_page_break:
+            paragraph.paragraph_format.page_break_before = True
+            pending_page_break = False
         if paragraph is not None and is_translation_line(line):
             if previous_paragraph is not None and last_role in {"body", "bullet", "number"}:
                 previous_paragraph.paragraph_format.keep_with_next = True
